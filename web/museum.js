@@ -65,10 +65,10 @@ window.ReefMuseum = function createMuseum(ui) {
     timer=setTimeout(advance,720);
   }
   function spotlight(row) {
-    const who=state.people.find(person=>person.author===row.author&&!!person.local===!!row.local);
+    const who=state.people.find(person=>person.author.toLowerCase()===row.author?.toLowerCase()&&!!person.local===!!row.local);
     if(!who)return;
     const i=state.people.indexOf(who);
-    const page=Math.floor(i/ReefMotion.LIMIT);
+    const page=Math.floor(i/ui.limit());
     if(state.page!==page) {
       state.page=page;
       ui.stage(true);
@@ -93,7 +93,7 @@ window.ReefMuseum = function createMuseum(ui) {
     startTime=tank.scene.time;
     if(fromInput || playing)spotlight(row);
     for(const f of tank.scene.fish){
-      const first=firstSeen.get((f.person.local?'git:':'')+f.person.author);
+      const first=firstSeen.get((f.person.local?'git:':'')+f.person.author.toLowerCase());
       f.hidden=first!==undefined && first>selected;
     }
     if (selected===items.length-1 && !playing && !fromInput) tank.focus=null;
@@ -114,7 +114,7 @@ window.ReefMuseum = function createMuseum(ui) {
       selected=Math.max(0,items.length-1);
       firstSeen=new Map();
       for(const [idx,row] of items.entries()) {
-        const key=(row.local?'git:':'')+row.author;
+        const key=(row.local?'git:':'')+row.author.toLowerCase();
         if(!firstSeen.has(key))firstSeen.set(key,idx);
       }
     }
@@ -161,7 +161,7 @@ window.ReefMuseum = function createMuseum(ui) {
     band.append(record,range,count,start);
     panel.append(head,band);
     if(mode==='pulls')panel.append(el('p','caption',
-      t('点击海底纪念物查看来源。拖动时间线，看看新成员何时加入。','Tap a keepsake or scrub through the merges to see when each swimmer joined.')));
+      t('拖动时间线，看看每只动物在什么时候加入。点击纪念物查看对应的 PR。','Scrub through merges to see when each animal arrived. Open a keepsake for the original PR.')));
     extra.append(panel);
     stop();
     seek(selected);
@@ -170,6 +170,7 @@ window.ReefMuseum = function createMuseum(ui) {
   function paint(ctx,w,h,time) {
     pins=[];
     if(mode==='stars'){paintStars(ctx,w,h,time);return;}
+    if(tank.wild)return;
     if(!items.length)return;
     const small=w<1.55*h;
     const max=small?4:6;

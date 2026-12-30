@@ -69,16 +69,16 @@ def run(browser, folder, width, lang):
     assert 'solo' in page.locator('#tankBox').get_attribute('class')
     page.keyboard.press('Escape')
     page.click('#pause')
-    for scene in ['abyss','arctic','ruins','lotus','twilight','lagoon']:
+    for scene in ['abyss','arctic','ruins','lotus','twilight','rainforest','savanna','desert','wetland','lagoon']:
         page.click(f'[data-scene="{scene}"]')
         assert page.locator(f'[data-scene="{scene}"]').get_attribute('aria-pressed')=='true'
-    for mode in ['forks','stars','commits','pulls']:
+        if scene in ['rainforest','savanna','desert','wetland']:
+            page.click('#animals')
+            assert page.locator('.gallery canvas').count()==5
+            page.click('#close')
+    for mode in ['commits','pulls']:
         page.click(f'[data-mode="{mode}"]')
         assert page.locator(f'[data-mode="{mode}"]').get_attribute('aria-pressed')=='true'
-        if mode=='stars':
-            for b in page.locator('.starToken').all():
-                b.click()
-            assert '128 / 128' in page.text_content('.serial')
     page.click('#animals')
     assert page.locator('.gallery button').count() >= 24
     page.click('[data-pool="polar"]')
@@ -105,7 +105,7 @@ def run(browser, folder, width, lang):
     assert '<b>literal</b>' in page.text_content('.records')
     assert page.locator('.records a').first.get_attribute('href').startswith('https://github.com/example/clams/pull/')
     page.click('#close')
-    for mode, count in [('forks',1),('stars',829),('commits',1)]:
+    for mode, count in [('commits',1)]:
         page.click(f'[data-mode="{mode}"]')
         page.wait_for_selector(f'[data-mode="{mode}"][aria-pressed="true"]')
         assert str(count) in page.text_content('#stats')

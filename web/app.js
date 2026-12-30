@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const core = window.ReefCore, species = window.ReefSpecies, card = window.ReefCard;
-  const assets = window.ReefAssets, copy = window.ReefText;
+  const assets = window.ReefAssets, copy = window.ReefText, habitat=window.ReefHabitats;
   const $ = id => document.getElementById(id);
   const icon = name => {
     const i = document.createElement('i');
@@ -32,7 +32,7 @@
   const state = {
     lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',
     source:'demo', data:assets.demo, meta:{}, theme:assets.owner.theme, pool:assets.owner.pool,
-    bots:false, pages:1, page:0, people:[], active:null
+    bots:false, pages:1, page:0, people:[], seed:0, assign:{}
   };
   const tr = key => copy[key]?.[state.lang==='zh'?0:1] ?? key;
   const fmt = n => n.toLocaleString(state.lang==='zh'?'zh-CN':'en-US');
@@ -45,6 +45,18 @@
   };
   const on = (node,yes) => node.setAttribute('aria-pressed',String(yes));
   const art = (item,cls='pixel') => {
+    if(item.gait) {
+      const canvas=el('canvas',cls);
+      canvas.width=64;canvas.height=56;
+      canvas.setAttribute('aria-hidden','true');
+      const ctx=canvas.getContext('2d');
+      const paint=()=>{
+        ctx.save();ctx.translate(32,item.anchor);
+        ReefTank.wildBody(ctx,item,item.anchor===28?12:0);ctx.restore();
+      };
+      if(ReefTank.atlas(item,paint).naturalWidth)paint();
+      return canvas;
+    }
     const pic = document.createElementNS('http://www.w3.org/2000/svg','svg');
     pic.setAttribute('viewBox','0 0 20 14');
     pic.setAttribute('class',cls);
@@ -52,12 +64,15 @@
     pic.innerHTML=card.sprite(item);
     return pic;
   };
-  const pool = () => species.pool(assets.animals,state.pool);
-  const creature = person => species.pick(pool(),person.author,state.data.repo);
+  const pool = () => habitat.pool(assets.animals,state.theme,state.pool);
+  const creature = person => habitat.pick(pool(),person,state.data.repo,state);
   const personName = who => (who.local || who.star ? '' : '@')+who.author;
   const repoURL = () => 'https://github.com/'+state.data.repo;
   const project = 'https://github.com/JunAn-JuNan/MergeReef';
-  const MAX = ReefMotion.LIMIT;
+  const limit = () => habitat.wild(state.theme) ? (state.source==='demo'?5:10) : ReefMotion.LIMIT;
+  const exampleDraw = {desert:105,savanna:187,rainforest:143,wetland:20};
+  const resetCast = theme => Object.assign(state,{theme,page:0,pool:'native',assign:{},
+    seed:state.source==='demo'?(exampleDraw[theme]||0):0});
   let notice, request;
 
   function toast(text) {
@@ -108,11 +123,13 @@
     $('pause').replaceChildren(icon(value?'play':'pause'));
     title($('pause'),value?'resume':'pause');
     on($('pause'),value);
-    $('hint').textContent=tr(value?'still':'hint');
+    $('hint').textContent=tr(value?'still':state.source==='demo'?'demoHint':habitat.wild(state.theme)?'wildHint':'hint');
   }
 
   function stage(skipMuseum=false) {
     const {data,people,page,source,meta,theme}=state;
+    const MAX=limit();
+    $('hint').textContent=tr(tank.paused?'still':source==='demo'?'demoHint':habitat.wild(theme)?'wildHint':'hint');
     const kind=core.kind(data);
     const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
     const num=kind==='stars'?data.stars:people.reduce((acc,person)=>acc+person.entries.length,0);
@@ -139,11 +156,13 @@
     $('sceneName').textContent=tr(theme);
     for (const b of document.querySelectorAll('[data-mode]')) on(b,kind===b.dataset.mode);
     for (const b of $('scenes').children) on(b,b.dataset.scene===theme);
-    tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme});
+    tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme,
+      seed:state.seed,assign:state.assign});
     if(!skipMuseum) museum?.refresh();
   }
   function setData(data,source,meta={}) {
     tank.focus=null;
+    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase()) state.assign={};
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
     stage();
   }
@@ -197,13 +216,11 @@
 
   function controls() {
     $('scenes').replaceChildren();
-    for (const key of Object.keys(ReefHabitats.WATER)) {
+    for (const key of ['lagoon','rainforest','desert','savanna','wetland','arctic','twilight','lotus','abyss','ruins']) {
       const b = button('',()=>{
-        state.theme=key;
-        $('sceneName').textContent=tr(key);
-        for(const node of $('scenes').children)on(node,node===b);
-        tank.theme=key;
-        tank.setBackground();
+        if (state.theme===key) return;
+        resetCast(key);
+        stage();
       });
       b.dataset.scene=key;
       title(b,key);
@@ -245,7 +262,7 @@
         who.entries.some(entry=>String(entry.number||entry.sha||entry.fork).toLowerCase().includes(q)));
       for (const who of found.slice(0,size)){
         const b=button('',()=>{
-          state.page=Math.floor(state.people.indexOf(who)/MAX);
+          state.page=Math.floor(state.people.indexOf(who)/limit());
           stage();
           details(who);
         });
@@ -274,6 +291,8 @@
     top.append(art(item),body);
     add(top);
     if(who.local)add(p(tr('local')));
+    const profile=core.profile(who,state.source==='demo');
+    if(profile) add(link(tr('profile'),profile,'outline'));
     if(who.star) {
       add(p(tr('starInfo')));
       if(state.source!=='demo')add(link(tr('sourceCode'),repoURL()+'/stargazers','outline'));
@@ -296,13 +315,16 @@
   }
 
   function animals() {
-    dialog(tr('animals')+' · '+assets.animals.length,true);
+    const all=habitat.pool(assets.animals,state.theme,'all');
+    const wild=habitat.wild(state.theme);
+    dialog(tr(state.theme)+' · '+all.length,true);
     let selected=new Set(pool().map(o=>o.id)), choice=state.pool;
     const presets=el('div','choice'), grid=el('div','gallery');
     const actions=el('div','actions');
     const apply=button(tr('apply'),()=>{
       if(!selected.size)return;
       state.pool=choice||[...selected];
+      for(const [login,id] of Object.entries(state.assign))if(!selected.has(id))delete state.assign[login];
       close();
       stage();
     },'primary');
@@ -312,16 +334,16 @@
       apply.disabled=!selected.size;
       apply.textContent=selected.size?tr('apply')+' · '+selected.size:tr('choose');
     }
-    for (const name of ['all',...Object.keys(species.POOLS)]) {
+    for (const name of wild?['native']:['native','all',...Object.keys(species.POOLS)]) {
       const b=button(tr(name),()=>{
         choice=name;
-        selected=new Set(species.pool(assets.animals,name).map(o=>o.id));
+        selected=new Set(habitat.pool(assets.animals,state.theme,name).map(o=>o.id));
         update();
       });
       b.dataset.pool=name;
       presets.append(b);
     }
-    for(const item of assets.animals) {
+    for(const item of all) {
       const b=button(item.name[state.lang],()=>{
         choice=null;
         if(selected.has(item.id))selected.delete(item.id);else selected.add(item.id);
@@ -332,7 +354,7 @@
       b.title=item.id + (item.artist ? ' · @'+item.artist:'');
       grid.append(b);
     }
-    actions.append(apply,button(tr('reset'),()=>{
+    actions.append(apply,button(tr('clear'),()=>{
       selected.clear();choice=null;update();
     },'pale'));
     add(p(tr('animalHelp')),presets,grid,actions);
@@ -395,7 +417,7 @@
     dialog(tr('export'));
     const data=state.data;
     const preset={repo:data.repo,theme:state.theme,pool:state.pool,mode:core.kind(data),pages:state.pages,
-      bots:state.bots,labels:true};
+      bots:state.bots,seed:state.seed,assign:state.assign};
     const code=el('textarea','code');
     code.readOnly=true;
     code.setAttribute('aria-label','Markdown');
@@ -405,7 +427,7 @@
     const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
     const actions=el('div','actions');
     actions.append(button('reef.svg',()=>download('reef.svg',
-      card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,demo:state.source==='demo'}),
+      card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,atlases:assets.atlases,demo:state.source==='demo'}),
       'image/svg+xml'),'primary','download'),copyButton);
     if(interactive) {
       const share=button(tr('share'),()=>copyValue(interactive,share),'pale','share');
@@ -436,6 +458,8 @@
     base.searchParams.set('mode',core.kind(state.data));
     base.searchParams.set('theme',state.theme);
     base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
+    if(state.seed) base.searchParams.set('seed',String(state.seed));
+    if(state.pages>1)base.searchParams.set('pages',String(state.pages));
     if(state.bots)base.searchParams.set('bots','1');
     return base.href;
   }
@@ -445,10 +469,14 @@
     const theme=query.get('theme');
     const mode=query.get('mode')||'auto';
     const animals=query.get('pool');
-    if(Object.hasOwn(ReefHabitats.WATER,theme))state.theme=theme;
+    if(card.THEMES.includes(theme))resetCast(theme);
+    const seed=Number(query.get('seed'));
+    if(query.has('seed') && Number.isInteger(seed) && seed>=0 && seed<=0xffffffff)state.seed=seed;
+    const pages=Number(query.get('pages'));
+    if(Number.isInteger(pages) && pages>=1 && pages<=10)state.pages=pages;
     if(animals && animals.length<1200) {
-      const ids=Object.hasOwn(species.POOLS,animals)||animals==='all'?animals:animals.split(',');
-      try {species.pool(assets.animals,ids);state.pool=ids;} catch { /* use the safe preset */ }
+      const ids=Object.hasOwn(species.POOLS,animals)||['native','all'].includes(animals)?animals:animals.split(',');
+      try {habitat.pool(assets.animals,state.theme,ids);state.pool=ids;} catch { /* use the safe preset */ }
     }
     state.bots=query.get('bots')==='1';
     state.people=core.school(state.data);
@@ -505,6 +533,6 @@
 
   const postcard=(...args)=>ReefPostcard({tank,state,download,assets},...args);
   museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,
-    stage,roster,pause,postcard });
+    stage,roster,pause,postcard,limit });
   start();
 })();

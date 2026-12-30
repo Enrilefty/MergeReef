@@ -32,7 +32,7 @@ window.ReefPostcard = function postcard(ui, row, repo, demo, name, sprite) {
   box(46,42,1104,710,ink,33);
   box(51,47,1094,700,cream,28);
   text('MergeReef',88,113,43,teal);
-  text(demo?t('虚构示例  /  DEMO','FICTIONAL DEMO'):t('海底藏品  /  REEF LOG','COLLECTOR EDITION'),810,110,24,ink,300);
+  text(demo?t('虚构示例  /  DEMO','FICTIONAL DEMO'):t('自然图鉴  /  FIELD LOG','COLLECTOR EDITION'),810,110,24,ink,300);
   pen.save();
   pen.beginPath();pen.roundRect(79,144,1038,374,14);pen.clip();
   const frame = key=> {
@@ -41,12 +41,23 @@ window.ReefPostcard = function postcard(ui, row, repo, demo, name, sprite) {
   };
   box(79,144,1038,374,'#144576');
   frame('water');frame('middle');
-  for(let i=0;i<25;i++) {
+  for(let i=0;!tank.wild && i<25;i++) {
     pen.beginPath();pen.arc(120+(i*443)%922,175+(i*229)%300,2+i%6,0,2*Math.PI);
     pen.lineWidth=2;pen.strokeStyle='#ffffff88';pen.stroke();
   }
-  const swimmer=ReefSpecies.pick(ReefSpecies.pool(assets.animals,state.pool),row.author||id,repo);
-  pen.save();pen.translate(503,319);pen.scale(16,16);ReefTank.body(pen,swimmer,0);pen.restore();
+  const swimmer=ReefHabitats.pick(ReefHabitats.pool(assets.animals,state.theme,state.pool),
+    {...row,author:row.author||id},repo,state);
+  pen.save();
+  if(tank.wild) {
+    const flying=swimmer.anchor===28;
+    pen.translate(503,flying?314:swimmer.gait==='paddle'?431:466);
+    pen.scale(5,5);
+    ReefTank.wildBody(pen,swimmer,flying?12:0);
+  } else {
+    pen.translate(503,319);pen.scale(16,16);
+    ReefTank.body(pen,swimmer,0);
+  }
+  pen.restore();
   frame('near');frame('edge');
   pen.shadowColor='#fff89f';pen.shadowBlur=28;
   pen.drawImage(sprite,736,274,108,108);
@@ -59,7 +70,7 @@ window.ReefPostcard = function postcard(ui, row, repo, demo, name, sprite) {
   text(author,85,592,46,ink,710);
   text(repo,87,648,29,teal,705);
   const address=row.number?t('第 '+row.shelf+' 区 / 第 '+(row.slot+1)+' 格',
-    'SHELF '+row.shelf+' / SLOT '+(row.slot+1)):t('海底纪念','REEF LOG');
+    'SHELF '+row.shelf+' / SLOT '+(row.slot+1)):t('自然图鉴','FIELD LOG');
   text(address+'  ·  '+name,87,706,23,ink,690);
   pen.strokeStyle='#9cbdb6';pen.setLineDash([9,9]);pen.lineWidth=3;
   pen.beginPath();pen.moveTo(833,546);pen.lineTo(833,721);pen.stroke();

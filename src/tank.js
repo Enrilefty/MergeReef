@@ -6,6 +6,23 @@
   const flakes = ['#fff4a1', '#ffa64d', '#eb7643'];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const sprites = new Map();
+  const sheets = new Map();
+
+  function atlas(item,ready) {
+    if (!sheets.has(item.id)) {
+      const img=new Image();
+      img.src=root.ReefAssets.atlases[item.id];
+      sheets.set(item.id,img);
+    }
+    const img=sheets.get(item.id);
+    if (!img.naturalWidth && ready) img.addEventListener('load',ready,{once:true});
+    return img;
+  }
+
+  function wildBody(ctx,item,frame=0,idle=false) {
+    const sheet=atlas(item);
+    if(sheet.naturalWidth) ctx.drawImage(sheet,64*frame,idle?56:0,64,56,-32,-item.anchor,64,56);
+  }
 
   function body(ctx,item,time) {
     if (!sprites.has(item.id)) {
@@ -66,6 +83,7 @@
       this.ctx = canvas.getContext('2d', { alpha: true });
       this.controls = controls;
       this.scene = { fish:[], time:0, crumbs:[], width:960, height:408 };
+      this.engine = motion;
       this.people = [];
       this.items = [];
       this.paused = media.matches;
@@ -91,26 +109,34 @@
         if (e.pointerType === 'touch') return;
         const [x,y] = this.point(e);
         this.target = x/this.scene.width-.5;
-        this.hovered = motion.hit(this.scene,x,y);
-        this.scene.held = this.hovered;
-        canvas.style.cursor = this.hovered || this.treasure(x,y) ? 'pointer' : 'crosshair';
+        this.pointer=[x,y];
+        this.hover();
         if (this.paused) this.draw();
       });
       canvas.addEventListener('pointerleave', () => {
         this.target = 0;
+        this.pointer = null;
         this.hovered = null;
         this.scene.held = null;
         this.draw();
       });
       canvas.addEventListener('click', e => {
         const [x,y] = this.point(e);
-        const f = motion.hit(this.scene,x,y);
+        const f = this.engine.hit(this.scene,x,y);
         if (f) controls.select(f.person);
         else if (controls.interact?.(x,y)) return;
         else if (this.treasure(x,y)) controls.treasure();
-        else if (!this.paused) motion.drop(this.scene,x,y);
+        else if (!this.paused) this.engine.drop?.(this.scene,x,y);
         else controls.pause(false);
       });
+    }
+
+    hover() {
+      if (!this.pointer) return;
+      const [x,y]=this.pointer;
+      this.hovered=this.engine.hit(this.scene,x,y);
+      this.scene.held=this.hovered;
+      this.canvas.style.cursor=this.hovered||this.treasure(x,y)?'pointer':'crosshair';
     }
 
     point(event) {
@@ -119,6 +145,7 @@
     }
 
     treasure(x,y) {
+      if (this.wild) return false;
       const { width:w, height:h } = this.scene;
       const cx = this.small ? w*.70 : w*.777;
       return Math.abs(x-cx)<Math.max(w*.028,20) && Math.abs(y-h*.864)<Math.max(h*.059,18);
@@ -154,25 +181,34 @@
       this.planes = planes;
     }
 
-    update({ people, items, repo, theme }) {
-      Object.assign(this, { people, items, repo, theme });
+    update({ people, items, repo, theme, seed, assign }) {
+      Object.assign(this, { people, items, repo, theme, seed, assign });
+      this.wild = ReefHabitats.wild(theme);
+      this.engine = this.wild ? ReefTrails : motion;
       this.setBackground();
       this.fill();
     }
 
     fill() {
       const s = this.scene;
-      s.fish = motion.layout(this.people,s.width,s.height);
+      s.fish = this.wild
+        ? ReefTrails.layout(this.people,this.items,this.repo,this,s.width,s.height)
+        : motion.layout(this.people,s.width,s.height);
       s.time = 0;
       s.crumbs = [];
       for (const [i,f] of s.fish.entries()) {
-        f.item = species.pick(this.items, f.person.author, this.repo);
+        if (this.wild) {
+          atlas(f.item,()=>this.draw());
+          continue;
+        }
+        f.item = ReefHabitats.pick(this.items,f.person,this.repo,this);
         f.gait = poses.gait(f.item.id);
         // Keep lower swimmers in front of tall architecture on narrow screens.
         f.layer = f.baseY > s.height*.53 && i%3===0 ? 1 : i%3;
         f.size *= [.92,1.04,1][i%3];
       }
       this.hovered = null;
+      this.pointer = null;
       s.held = null;
       this.refresh();
     }
@@ -190,7 +226,8 @@
     frameStep(now) {
       const delta = now-this.last;
       if (delta >= 1000/32) {
-        motion.tick(this.scene,Math.min(.08,delta/1000));
+        this.engine.tick(this.scene,Math.min(.08,delta/1000));
+        this.hover();
         this.parallax += (this.target-this.parallax)*.08;
         this.last = now;
         this.draw();
@@ -217,7 +254,7 @@
       drawDepth(0);
       layer('middle',1);
       ctx.fillStyle = '#c8ffff';
-      for (let i=0; i<56; i++) {
+      for (let i=0; !this.wild && i<56; i++) {
         const rand = (i*127%53)/53;
         const x = w*(.017+.96*rand) + Math.round(Math.sin(t*.74+i)*9);
         const f = (i*.037+t*.035*(.6+rand))%1;
@@ -241,7 +278,7 @@
       const starX = Math.round(w*(this.small ? .67 : .768));
       const starY = Math.round(h*.765);
       const size = Math.max(0,Math.round(5*Math.sin(t*3)));
-      if (size) {
+      if (size && !this.wild) {
         ctx.fillStyle='#fff8b3';
         ctx.fillRect(starX-size,starY,size*2+2,2);
         ctx.fillRect(starX,starY-size,2,size*2+2);
@@ -259,6 +296,7 @@
     }
 
     actor(f,active) {
+      if(this.wild) return this.wildActor(f,active);
       const ctx = this.ctx, t = this.scene.time;
       const angle = f.phase + t*f.speed;
       const depth = active ? 1.13 : .98 + Math.sin(angle)*.05;
@@ -279,7 +317,32 @@
         heart(ctx,x-10,y-7*z-Math.floor((t-f.ateAt)*22));
       }
     }
+
+    wildActor(f,active) {
+      const ctx=this.ctx, held=f===this.hovered;
+      const x=Math.round(f.x), y=Math.round(f.base);
+      const z=f.size*(active?1.06:1);
+      const frame=held ? Math.floor(this.scene.time*8)%16 : f.frame;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(f.pitch*Math.PI/180);
+      ctx.scale(f.flip*f.turn*z,z);
+      if (!f.air) {
+        const water=f.item.gait==='paddle';
+        const lift=f.item.gait==='hop' && !f.idle && !held ? Math.max(0,Math.sin(frame*Math.PI/8-.66)) : 0;
+        ctx.fillStyle=water?'#3a356259':'#4c1b3055';
+        ctx.beginPath();
+        ctx.ellipse(0,0,water?28:21-lift*10,water?2:3-lift,0,0,Math.PI*2);
+        ctx.fill();
+      }
+      wildBody(ctx,f.item,frame,held||f.idle);
+      ctx.restore();
+      if (held) {
+        const top=y-f.item.height*z*(f.air?.5:1)-12;
+        nickname(ctx,name(f),x,Math.max(15,top),this.scene.width);
+      }
+    }
   }
 
-  root.ReefTank = { Tank, body };
+  root.ReefTank = { Tank, body, atlas, wildBody };
 })(globalThis, ReefMotion, ReefSpecies, ReefPoses);
