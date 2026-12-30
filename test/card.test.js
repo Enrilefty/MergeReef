@@ -1,0 +1,37 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../src/core.js');
+const { render, background } = require('../scripts/export.js');
+const { MAX_FISH, THEMES } = require('../src/card.js');
+const row = { number: 1, author: 'reef', title: '<script>danger</script>',
+  mergedAt: '2026-12-01T12:00:00Z' };
+
+test('SVG is deterministic and self-contained, with a reduced-motion fallback', () => {
+  const data = core.snapshot('reef/lab', [row]);
+  const svg = render(data);
+  assert.equal(svg, render(data));
+  assert.match(svg, /1 PR AUTHOR/);
+  assert.match(svg, /@reef/);
+  assert.match(svg, /prefers-reduced-motion/);
+  assert.doesNotMatch(svg, /<script|<foreignObject|href="http|danger|onload=/i);
+  assert.match(svg, /data:image\/png;base64,/);
+  for (const t of THEMES) for (const size of [true, false]) assert.ok(background(t, size).length > 1000);
+  assert.throws(() => background('../private'));
+});
+
+test('a crowded card reports its visible sample and caps SVG complexity', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ ...row, author: 'eel-' + i, number: i+1 }));
+  const image = render(core.snapshot('reef/lab', rows));
+  assert.match(image, new RegExp(MAX_FISH + '/100 PR AUTHORS'));
+  assert.equal((image.match(/<use /g) || []).length, MAX_FISH);
+  assert.ok(image.length < 200000);
+});
+
+test('local git names are not presented as GitHub users', () => {
+  const svg = render(core.commitSnapshot('reef/lab', [{
+    author: 'git-fish', local: true, sha: 'a'.repeat(40), committedAt: row.mergedAt
+  }]));
+  assert.match(svg, /1 COMMIT AUTHOR/);
+  assert.doesNotMatch(svg, /@git-fish/);
+});

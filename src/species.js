@@ -44,11 +44,11 @@
 
   // Rendezvous hashing keeps existing assignments stable when unrelated species arrive.
   // A contributor who drew a species gets one of their own designs first.
-  function pick(items, author) {
-    const own = items.filter(item => item.artist?.toLowerCase() === author.toLowerCase());
+  function pick(items, author, repo = '', local = false) {
+    const own = local ? [] : items.filter(item => item.artist?.toLowerCase() === author.toLowerCase());
     let winner, high = -1;
     for (const item of own.length ? own : items) {
-      const score = core.seed(author + '/' + item.id);
+      const score = core.seed(repo + '/' + author + '/' + item.id);
       if (score > high || (score === high && item.id < winner.id)) {
         winner = item;
         high = score;
