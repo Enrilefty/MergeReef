@@ -91,11 +91,16 @@
   });
 
   const tank = new ReefTank.Tank($('sea'), {
-    pause, select:details, treasure:()=>museum ? museum.open() : roster(),
+    pause, select:visit, treasure:()=>museum ? museum.open() : roster(),
     interact:(x,y)=>museum?.click(x,y),
     overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
   });
   let museum=null;
+  function visit(who) {
+    const profile=core.profile(who,state.source==='demo');
+    if(profile)window.open(profile,'_blank','noopener,noreferrer');
+    else details(who);
+  }
   function pause(value) {
     if(value) museum?.stop();
     tank.paused=value;
@@ -489,11 +494,6 @@
   $('animals').onclick=animals;
   $('export').onclick=save;
   $('options').onclick=settings;
-  $('labels').onclick=()=>{
-    tank.labels=!tank.labels;
-    on($('labels'),tank.labels);
-    tank.draw();
-  };
   $('pause').onclick=()=>pause(!tank.paused);
   $('photo').onclick=()=>$('sea').toBlob(blob=>{if(blob)download('mergereef.png',blob);});
   $('prev').onclick=()=>{state.page--;stage();};

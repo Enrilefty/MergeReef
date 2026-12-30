@@ -65,7 +65,6 @@ def run(browser, folder, width, lang):
     page.locator('.timeline').press('End')
     assert '#128' in page.text_content('#memento')
     page.click('#pause')
-    page.click('#labels')
     page.click('#expand')
     assert 'solo' in page.locator('#tankBox').get_attribute('class')
     page.keyboard.press('Escape')

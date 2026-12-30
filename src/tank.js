@@ -41,19 +41,21 @@
     ctx.fillRect(x+4,y+3,3,3);
   }
 
-  function pill(ctx, text, x, y, width, active) {
-    ctx.font = 'bold 12px Consolas, ui-monospace, monospace';
-    const label = text.length > 21 ? text.slice(0,19)+'…' : text;
-    const w = Math.ceil(ctx.measureText(label).width)+18;
+  function nickname(ctx, text, x, y, width) {
+    const size=Math.max(10,Math.min(15,Math.floor((width-18)/(.63*text.length))));
+    ctx.font = 'bold '+size+'px Consolas, ui-monospace, monospace';
+    const w = Math.ceil(ctx.measureText(text).width)+10;
     const pos = Math.min(width-w/2-4, Math.max(w/2+4, x));
-    ctx.fillStyle = active ? '#e1fff6' : '#021328d9';
-    ctx.beginPath();
-    ctx.roundRect(pos-w/2,y-12,w,24,7);
-    ctx.fill();
-    ctx.fillStyle = active ? '#06172d' : '#eaffff';
+    ctx.save();
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#fffef2';
+    ctx.lineWidth=4;
+    ctx.fillStyle='#143048';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, pos, y+.6);
+    ctx.strokeText(text,pos,y);
+    ctx.fillText(text,pos,y);
+    ctx.restore();
   }
 
   function name(fish) { return (fish.person.local || fish.person.star ? '' : '@') + fish.person.author; }
@@ -67,7 +69,6 @@
       this.people = [];
       this.items = [];
       this.paused = media.matches;
-      this.labels = false;
       this.hovered = null;
       this.focus = null;
       this.visible = true;
@@ -91,19 +92,21 @@
         const [x,y] = this.point(e);
         this.target = x/this.scene.width-.5;
         this.hovered = motion.hit(this.scene,x,y);
+        this.scene.held = this.hovered;
         canvas.style.cursor = this.hovered || this.treasure(x,y) ? 'pointer' : 'crosshair';
         if (this.paused) this.draw();
       });
       canvas.addEventListener('pointerleave', () => {
         this.target = 0;
         this.hovered = null;
+        this.scene.held = null;
         this.draw();
       });
       canvas.addEventListener('click', e => {
         const [x,y] = this.point(e);
-        if (controls.interact?.(x,y)) return;
         const f = motion.hit(this.scene,x,y);
         if (f) controls.select(f.person);
+        else if (controls.interact?.(x,y)) return;
         else if (this.treasure(x,y)) controls.treasure();
         else if (!this.paused) motion.drop(this.scene,x,y);
         else controls.pause(false);
@@ -170,6 +173,7 @@
         f.size *= [.92,1.04,1][i%3];
       }
       this.hovered = null;
+      s.held = null;
       this.refresh();
     }
 
@@ -269,8 +273,8 @@
       if (!active && f.layer===0 && this.scene.fish.length>2) ctx.globalAlpha=.9;
       body(ctx,f.item,t + f.phase);
       ctx.restore();
-      if (active || this.labels) {
-        pill(ctx,name(f),x,Math.max(15,y-7*z-14),this.scene.width,active);
+      if (f===this.hovered) {
+        nickname(ctx,name(f),x,Math.max(15,y-7*z-14),this.scene.width);
       } else if (t-f.ateAt < .98) {
         heart(ctx,x-10,y-7*z-Math.floor((t-f.ateAt)*22));
       }

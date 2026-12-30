@@ -190,7 +190,12 @@
     return [...groups.values()];
   }
 
-  return { FILE_VERSION, COMMIT_VERSION, FORK_VERSION, STAR_VERSION, MAX_PULLS, ReefError, slug,
+  function profile(person, demo=false) {
+    if (demo || person.local || person.bot || person.star || !LOGIN.test(person.author)) return null;
+    return 'https://github.com/' + person.author;
+  }
+
+  return { FILE_VERSION, COMMIT_VERSION, FORK_VERSION, STAR_VERSION, MAX_PULLS, ReefError, slug, profile,
     snapshot, parseFile, fromGitHub, commitSnapshot, fromCommits, records, school, seed,
     kind, forkSnapshot, fromForks, starSnapshot };
 });

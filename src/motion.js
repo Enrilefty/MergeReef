@@ -48,6 +48,7 @@
       crumb.x += dt * Math.sin(crumb.age*3 + crumb.y)*18;
     }
     for (const f of fish) {
+      if (scene.held===f) continue;
       const speed = { pulse:.62, glide:.84, scuttle:.95, dart:1.12 }[f.gait] || 1;
       const a = f.phase + f.speed * speed * t;
       const rush = .31*Math.sin(t*.95+f.phase) + .18*Math.sin(t*.6);

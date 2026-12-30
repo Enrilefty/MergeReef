@@ -232,6 +232,18 @@ html:lang(en) h1{font-size:clamp(29px,3.35vw,46px);letter-spacing:-1.6px}
   .gallery{grid-template-columns:repeat(3,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.sceneMeta{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:0 18px 8px}
+.hints{padding:8px 18px 0}
+.waterTag,.glass,.hint,.pager{color:var(--ink);background:transparent;border:0;min-height:29px;padding:0}
+.glass{width:32px}
+.glass:hover,.pager .glass:hover{background:var(--mint);color:var(--ink)}
+.hint{color:var(--soft)}
+.hint i svg{color:var(--sea)}
+.hint i{display:none}
+.sceneMeta .pager{gap:5px}
+body:has(.solo) .sceneMeta:has(#expand){position:fixed;inset:0 0 auto;z-index:9;background:var(--paper);padding:4px 16px}
+body:has(.solo) .solo{inset:37px 0 0}
+@media(max-width:670px){.sceneMeta{padding-inline:13px}.waterTag{max-width:calc(100% - 113px)}}
 .museum{padding:17px 22px;margin-top:15px;border-radius:18px;border:1px solid #b6c8bd;background:#fffef7d9}
 .museumHead,.shelfNav,.shelfFind,.starTokens,.keepsake{display:flex;align-items:center;gap:12px}
 .museumHead,.shelfNav{justify-content:space-between}

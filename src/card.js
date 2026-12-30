@@ -34,13 +34,16 @@
 
   function nameTag(person, scale) {
     const label = (person.local || person.star ? '' : '@') + person.author;
-    const text = label.length > 20 ? label.slice(0, 18) + '…' : label;
-    const w = text.length * 9.1 + 22;
-    return `<g transform="translate(0 ${-7 * scale - 21})">
-      <rect x="${-w/2}" y="-16" width="${w}" height="29" rx="8" fill="#06162c" opacity=".86"/>
-      <path d="M-6 12h12L0 18Z" fill="#06162c" opacity=".86"/>
-      <text y="4" font-size="15" text-anchor="middle" fill="#f4ffff">${esc(text)}</text>
-    </g>`;
+    const size = Math.min(17,Math.floor(290/label.length));
+    return `<text class="nickname" y="${-7 * scale - 10}" font-size="${size}" text-anchor="middle">${esc(label)}</text>`;
+  }
+
+  function resident(person, demo, drawing) {
+    const url=core.profile(person,demo);
+    const label=esc(person.author);
+    const tag=url?'a':'g';
+    const href=url?' href="'+url+'" target="_blank" rel="noopener noreferrer"':'';
+    return '<'+tag+' class="resident" aria-label="'+label+'"'+href+'>'+drawing+'</'+tag+'>';
   }
 
   function positions(n) {
@@ -94,6 +97,10 @@
     const title = data.repo + ' · ' + caption + ' · MergeReef';
     const style = [
       'text{font-family:ui-monospace,Consolas,monospace;font-weight:bold}',
+      '.nickname{opacity:0;fill:#173749;stroke:#ffffeb;stroke-width:4px;stroke-linejoin:round;paint-order:stroke;pointer-events:none}',
+      '.resident:hover .nickname,.resident:focus .nickname{opacity:1}',
+      '.resident:hover>g>g,.resident:focus>g>g{animation-play-state:paused!important}',
+      '.edge,.near,.bubble,.glint{pointer-events:none}',
       poses.style(),
       '.bob{animation:bob 4s ease-in-out infinite}',
       '.flip{animation:turn linear infinite}',
@@ -133,8 +140,8 @@
       const timeline = turns.map(([p,dx,dy,s]) => p+'%{transform:translate('+
         Math.round(dx*travel)+'px,'+Math.round(dy*dive)+'px) scale('+s+')}').join('');
       style.push('@keyframes swim'+i+'{'+timeline+'}');
-      const tag = shown.length <= 5 && options.labels !== false ? nameTag(person, scale) : '';
-      return `<g transform="translate(${x} ${y})"><title>${esc(person.author)} · ${esc(item.name.en)}</title>
+      const tag = nameTag(person, scale);
+      return resident(person, options.demo, `<g transform="translate(${x} ${y})">
         <g style="animation:swim${i} ${duration}s linear ${delay}s infinite">
           <g class="bob" style="animation-delay:-${i % 4}s">${tag}
             <g class="flip" style="animation-duration:${duration}s;animation-delay:${delay}s"><g style="animation:${gait} ${cycle}s ease-in-out ${-i*.33}s infinite">
@@ -142,15 +149,13 @@
             </g></g>
           </g>
         </g>
-      </g>`;
+      </g>`);
     });
     const bubbles = Array.from({ length: 21 }, (_, i) => {
       const x = 43 + (i * 239) % 865;
       const y = 207 + (i * 53) % 141;
       return `<g transform="translate(${x} ${y})"><circle class="bubble" style="animation-delay:-${(i * 3.73 % 8).toFixed(2)}s;animation-duration:${7+i%5}s" r="${2+i%4}" fill="none" opacity=".45" stroke="#b1ffff" stroke-width="1.5"/></g>`;
     });
-    const width = 41 + 9 * caption.length;
-    const repo = data.repo.length > 47 ? data.repo.slice(0, 45) + '…' : data.repo;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 408" width="960" height="408" role="img" aria-labelledby="title desc">
 <title id="title">${esc(title)}</title>
 <desc id="desc">${esc(shown.map(p => p.author).join(', ') || 'No authors in this sample')}</desc>
@@ -166,17 +171,6 @@ ${keepsakes(data,options.bots)}
 ${fish.filter((_,i)=>i%3===1).join('\n')}
 ${plane('edge', 8)}
 <path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>
-<g transform="translate(18 16)">
-  <rect width="${32+10*repo.length}" height="34" rx="9" fill="#06162c" opacity=".8"/>
-  <text x="15" y="23" font-size="16" fill="#eefaff">${esc(repo)}</text>
-</g>
-<g transform="translate(${942-width} 16)">
-  <rect width="${width}" height="34" rx="9" fill="#06162c" opacity=".8"/>
-  <circle cx="16" cy="17" r="4" fill="#79f8c7"/>
-  <text x="28" y="22" font-size="14" fill="#c1fff1">${esc(caption)}</text>
-</g>
-<g transform="translate(831 370)"><rect width="113" height="26" rx="8" fill="#051529" opacity=".76"/>
-<text x="56.5" y="18" text-anchor="middle" font-size="14" fill="#bcf9ef" letter-spacing="1.4">MERGEREEF</text></g>
 </g></svg>\n`;
   }
 
