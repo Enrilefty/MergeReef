@@ -99,7 +99,7 @@
     const count = data.stars ?? people.length;
     const caption = (options.demo ? 'DEMO  ·  ' : '') + (shown.length < people.length
       ? shown.length + '/' + count : count) + ' ' + type + (count === 1 ? '' : 'S');
-    const title = data.repo + ' · ' + caption + ' · MergeReef';
+    const title = data.repo + ' · ' + caption + ' · MergeWild';
     const style = [
       'text{font-family:ui-monospace,Consolas,monospace;font-weight:bold}',
       '.nickname{opacity:0;fill:#173749;stroke:#ffffeb;stroke-width:4px;stroke-linejoin:round;paint-order:stroke;pointer-events:none}',

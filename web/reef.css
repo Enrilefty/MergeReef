@@ -27,7 +27,7 @@ h1,h2,h3,p{margin:0}
 .nav{height:80px;border-bottom:1px solid #ced8cc}
 .brand{gap:10px;font-size:27px;font-weight:900;letter-spacing:-1.5px;font-family:"Segoe UI",sans-serif}
 .brand>span>span{color:var(--sea)}
-.mascot{width:49px;display:grid}
+.mascot{width:42px;display:grid}
 .mascot svg,.pixel{width:100%;display:block;shape-rendering:crispEdges}
 nav,.links,.dockActions,.controls,.pager,.sceneChoice,.switch,.hint,.waterTag,#scenes,.people,.row{display:flex;align-items:center}
 nav{gap:25px;font-size:14px}

@@ -31,7 +31,7 @@ window.ReefPostcard = function postcard(ui, row, repo, demo, name, sprite) {
   box(49,51,1104,710,ink,33);
   box(46,42,1104,710,ink,33);
   box(51,47,1094,700,cream,28);
-  text('MergeReef',88,113,43,teal);
+  text('MergeWild',88,113,43,teal);
   text(demo?t('虚构示例  /  DEMO','FICTIONAL DEMO'):t('自然图鉴  /  FIELD LOG','COLLECTOR EDITION'),810,110,24,ink,300);
   pen.save();
   pen.beginPath();pen.roundRect(79,144,1038,374,14);pen.clip();

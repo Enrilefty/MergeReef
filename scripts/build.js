@@ -6,7 +6,6 @@ const base = path.resolve(__dirname,'..');
 const read = file => fs.readFileSync(path.resolve(base,file),'utf8');
 const card = require('../src/card.js');
 const core = require('../src/core.js');
-const species = require('../src/species.js');
 const config = require('../src/config.js');
 const history = require('../src/history.js');
 const catalog = require('./catalog.js');
@@ -25,16 +24,15 @@ function build(options = {}) {
   if (archive && history.open(archive).repo !== owner.repo) throw new Error('Wrong repository archive.');
   const published=options.samples ? samples(JSON.parse(fs.readFileSync(options.samples,'utf8'))) : [];
   const assets = { animals,owner,scenes,demo,archive,published,atlases:atlases() };
-  const icon = species.pool(animals,['tangerine'])[0];
-  const favicon = 'data:image/svg+xml;base64,'+Buffer.from(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 14" shape-rendering="crispEdges">'+
-    card.sprite(icon)+'</svg>').toString('base64');
+  const mark = read('art/mark.svg').trim();
+  const favicon = 'data:image/svg+xml;base64,'+Buffer.from(mark).toString('base64');
   const js = ['src/core','src/species','src/github','src/poses','src/history','src/gifts',
     'src/habitats','src/trails','src/atlas','src/weather','src/card','src/config',
     'src/motion','src/tank','web/icons','web/text','web/postcard','web/museum','web/app'].map(f=>read(f+'.js')).join('\n;\n');
   const serialized = JSON.stringify(assets).replaceAll('<','\\u003c');
   const html = read('web/template.html')
     .replace('__ICON__',()=>favicon)
+    .replace('__MARK__',()=>mark)
     .replace('/*__STYLE__*/',()=>read('web/reef.css'))
     .replace('/*__DATA__*/',()=> 'window.ReefAssets='+serialized+';')
     .replace('/*__JS__*/',()=>js);

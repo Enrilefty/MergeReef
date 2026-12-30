@@ -515,7 +515,7 @@
     const code=el('textarea','code');
     code.readOnly=true;
     code.setAttribute('aria-label','Markdown');
-    const caption='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const caption='![MergeWild · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
     const interactive=shareURL();
     code.value=interactive?'['+caption+']('+interactive+')':caption;
     const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
@@ -626,7 +626,6 @@
     on($('expand'),large);
   }
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=ReefIcons.draw(node.dataset.icon));
-  $('logo').append(art(assets.animals.find(a=>a.id==='tangerine')));
   $('brand').onclick=e=>{if(!state.view){e.preventDefault();localDemo();}};
   $('repoForm').onsubmit=e=>{e.preventDefault();load($('repo').value);};
   $('lang').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';language();};

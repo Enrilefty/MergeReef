@@ -90,7 +90,7 @@ async function main() {
 }
 
 if (require.main === module) main().catch(err => {
-  console.error('MergeReef:', err.message);
+  console.error('MergeWild:', err.message);
   process.exitCode = 1;
 });
 module.exports = { background, render, atlases };

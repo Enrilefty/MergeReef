@@ -13,6 +13,9 @@ test('standalone page bundles all assets with no external scripts', t=>{
   const bytes=build({out});
   assert.ok(bytes<2_000_000);
   const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
+  assert.match(html,/<title>MergeWild/);
+  assert.match(html,/https:\/\/github.com\/JunAn-JuNan\/MergeReef/);
+  assert.doesNotMatch(html,/__MARK__/);
   assert.doesNotMatch(html,/<script[^>]+src=|\/\*__\w+__\*\/|__ICON__/);
   const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
   assert.equal(scripts.length,2);

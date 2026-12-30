@@ -39,7 +39,7 @@ function prepare(archive,samples) {
     console.log('Site is already up to date.');
     return;
   }
-  const id=git(['commit-tree',tree,...(parent?['-p',parent]:[]),'-m','Publish MergeReef from '+source.slice(0,10)]);
+  const id=git(['commit-tree',tree,...(parent?['-p',parent]:[]),'-m','Publish MergeWild from '+source.slice(0,10)]);
   git(['update-ref',name,id,base||'0'.repeat(id.length)]);
   console.log('Prepared gh-pages',id,'· review with git ls-tree gh-pages before pushing.');
 }

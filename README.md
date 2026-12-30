@@ -1,4 +1,4 @@
-# MergeReef
+# MergeWild
 
 **Who lives in your repo?** Each author becomes a pixel animal. Choose a habitat, follow their footsteps and replay the commits that brought them here.
 
@@ -8,7 +8,7 @@
 [![This repository's actual authors in the sunset desert](.mergereef/reef.svg)](https://junan-junan.github.io/MergeReef/?home=1)
 <!-- mergereef:end -->
 
-This is MergeReef’s own author snapshot. **Click the picture** to open the interactive scene. Hover for names, click a linked animal to visit its GitHub profile, or tap the sand to call it over.
+This is MergeWild’s own author snapshot. **Click the picture** to open the interactive scene. Hover for names, click a linked animal to visit its GitHub profile, or tap the sand to call it over.
 
 上图使用本仓真实记录。GitHub 的 README 把整幅动画当作一张图片，点击进入互动页后，悬停看名字，点击动物访问作者主页。未关联 GitHub 的作者只显示记录。
 
