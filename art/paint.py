@@ -9,6 +9,7 @@ from pathlib import Path
 from random import Random
 
 from PIL import Image, ImageColor, ImageDraw
+import depths
 
 HERE = Path(__file__).resolve().parent
 WATER = {
@@ -42,7 +43,7 @@ class Reef:
     def __init__(self, theme, narrow):
         self.narrow = narrow
         self.w, self.h = (240, 228) if narrow else (480, 204)
-        self.rng = Random(714)
+        self.rng = Random(714+list(WATER).index(theme)*73)
         self.img = Image.new('RGB', (self.w, self.h))
         self.d = ImageDraw.Draw(self.img)
         self.theme = theme
@@ -230,6 +231,12 @@ class Reef:
             red = pink = violet = ['#253680','#417ece','#7be9ff','#f2fffa']
         if self.theme == 'lotus':
             teal, red, pink = emerald, ['#713153','#ca4d74','#ff8293','#fff0ca'], emerald
+        if self.theme == 'lotus':
+            blue=['#083447','#195950','#4d934c','#94c34d','#fff4a6']
+        elif self.theme == 'twilight':
+            blue=['#2d1f5b','#442867','#763572','#c45278','#ffa674']
+        elif self.theme == 'ruins':
+            blue=['#20164e','#302874','#4b4198','#8954c3','#faa2ed']
         for sign in [1, -1]:
             def edge(offset):
                 return offset if sign > 0 else w-1-offset
@@ -238,8 +245,9 @@ class Reef:
                 base = h-24-int(36*(1-offset/span)**1.8)
                 self.grass(edge(offset), base+1, r.randint(18, 43), blue, 8)
                 self.rocks(edge(offset), h+9, r.randint(28, 49), h-base+10, self.rock)
-            self.kelp(edge(6), h-43, 69 if sign > 0 else 63, teal, sign)
-            self.kelp(edge(28), h-33, 51, emerald if sign > 0 else blue, sign)
+            if self.theme not in ['arctic','abyss']:
+                self.kelp(edge(6), h-43, 69 if sign > 0 else 63, teal, sign)
+                self.kelp(edge(28), h-33, 51, emerald if sign > 0 else blue, sign)
             if self.theme in ['arctic', 'ruins', 'abyss']:
                 self.crystals(edge(32), h-29, 38)
             elif self.theme == 'lotus':
@@ -409,11 +417,12 @@ class Reef:
     def border(self):
         """Nearest blades mask actors passing behind them."""
         w, h, d = self.w, self.h, self.d
-        dark = ['#060e2c','#0c2049','#0c3355','#115376','#187b83']
+        dark = depths.shadow(self.theme)
         for s in [1,-1]:
             edge = 0 if s==1 else w
-            self.kelp(edge+3*s,h+3,int(h*.7),dark,s)
-            self.kelp(edge+11*s,h+12,int(h*.46),dark,s)
+            if self.theme in ['lagoon','twilight','lotus','ruins']:
+                self.kelp(edge+3*s,h+3,int(h*.61),dark,s)
+                self.kelp(edge+11*s,h+12,int(h*.39),dark,s)
             self.grass(edge+30*s,h+3,36,dark)
             self.grass(edge+int(.27*w)*s,h+11,26,dark)
             for x in range(6):
@@ -426,24 +435,30 @@ class Reef:
     def save(self):
         self.water()
         name = self.theme + ('-small' if self.narrow else '')
+        depths.horizon(self)
         self.distance()
         self.img.save(HERE / (name+'.png'), optimize=True)
         self.img = Image.new('RGBA',(self.w,self.h))
         self.d = ImageDraw.Draw(self.img)
         self.details()
+        depths.landmark(self)
         self.floor()
+        depths.sand(self)
         self.img.save(HERE / (name+'-middle.png'), optimize=True)
         self.img = Image.new('RGBA',(self.w,self.h))
         self.d = ImageDraw.Draw(self.img)
         self.foreground()
+        depths.reef(self)
         self.img.save(HERE / (name+'-near.png'), optimize=True)
         self.img = Image.new('RGBA',(self.w,self.h))
         self.d = ImageDraw.Draw(self.img)
         self.border()
+        depths.frame(self)
         self.img.save(HERE / (name+'-edge.png'), optimize=True)
 
 
 if __name__ == '__main__':
-    for theme in WATER:
+    import sys
+    for theme in sys.argv[1:] or WATER:
         for narrow in [False, True]:
             Reef(theme, narrow).save()
