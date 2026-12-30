@@ -29,33 +29,53 @@
       const phase = (person.seed%499) / 499 * TAU;
       const baseX = left+(width-2*left)*(col+.5)/slots;
       const baseY = top + cellH*(row+.5) + cellH*.07*Math.sin(i*4.8);
-      const travel = n === 1 ? width*.36 : Math.min(cellW*.34, (cellW - size*20)*.47);
+      const travel = n === 1 ? width*(narrow?.265:.32) : Math.min(cellW*.34, (cellW - size*20)*.47);
       const dx = Math.max(2, travel);
-      const dy = n===1 ? height*.16 : Math.min(cellH*.22, height*.08);
+      const dy = n===1 ? height*.145 : Math.min(cellH*.22, height*.08);
       const speed = (.31 + ((person.seed>>>4) % 97)/320) * (n === 1 ? .46 : 1);
       return { person, baseX, baseY, dx, dy, size, phase, speed,
         x: baseX + Math.sin(phase)*dx, y: baseY + Math.sin(phase*2)*dy,
-        flip: Math.cos(phase)<0 ? -1 : 1, interest: null };
+        flip: Math.cos(phase)<0 ? -1 : 1, interest: null, clock:0, swim:phase, beat:phase };
     });
   }
 
   function tick(scene, dt) {
     const { fish, width, height } = scene;
-    const t = scene.time += dt;
+    scene.time += dt;
     for (const crumb of scene.crumbs) {
       crumb.age += dt;
       crumb.y += dt * (height * .083);
       crumb.x += dt * Math.sin(crumb.age*3 + crumb.y)*18;
     }
     for (const f of fish) {
-      if (scene.held===f) continue;
-      const speed = { pulse:.62, glide:.84, scuttle:.95, dart:1.12 }[f.gait] || 1;
-      const a = f.phase + f.speed * speed * t;
-      const rush = .31*Math.sin(t*.95+f.phase) + .18*Math.sin(t*.6);
-      let tx = f.baseX + Math.sin(a + rush*.5)*f.dx;
-      let ty = f.baseY + (Math.sin(a*2)*.75 + .31*Math.sin(a*1.3+t*.9))*f.dy;
-      if (f.gait==='pulse') ty+=Math.sin(t*3.36+f.phase)*f.size*1.4;
-      if (f.gait==='scuttle') ty+=Math.sin(t*3+f.phase)*f.size*.8;
+      // Pause the patrol clock on hover, so resuming cannot sling an animal
+      // across the screen to catch up with elapsed wall time.
+      if (scene.held===f) {
+        f.beat+=dt*.58;
+        continue;
+      }
+      const t=f.clock+=dt;
+      const duration=5.8+(f.person.seed%43)*.09;
+      const u=(t/duration+f.phase/TAU)%1;
+      const lunge=Math.exp(-((u-.19)**2)/.006);
+      const coast=Math.exp(-((u-.72)**2)/.015);
+      const wave=Math.sin(t*3.36+f.phase);
+      const effort={
+        dart:.79+1.83*lunge-.59*coast,
+        pulse:.59+.31*wave,
+        glide:.82+.17*Math.sin(t*1.4+f.phase),
+        scuttle:.79+.32*Math.cos(t*4)-.36*coast
+      }[f.gait]||1;
+      f.beat+=dt*(f.interest?1.6:clamp(.44+.67*effort,.5,1.97));
+      const a=f.swim+=dt*f.speed*effort;
+      const drift=Math.sin(a*2)*.71+.32*Math.sin(a*1.3+t*.9);
+      let tx=f.baseX+Math.sin(a)*f.dx;
+      let ty=f.baseY+drift*f.dy;
+      if(f.gait==='pulse')ty+=wave*f.size*1.8;
+      if(f.gait==='glide')ty+=Math.sin(a*2-.42)*f.size*1.35;
+      if(f.gait==='dart')ty-=lunge*f.size*1.25;
+      if(f.gait==='scuttle')ty+=Math.sin(t*3+f.phase)*f.size*.8;
+      f.depth=clamp(1+.076*Math.sin(a*1.58+f.phase)+.07*lunge,.86,1.12);
       let k = 4;
       const food = f.interest;
       if (food && !food.eaten && food.age < 5 && Math.abs(tx-food.x) < width*.8) {
@@ -64,7 +84,7 @@
         k = 3;
         if (Math.hypot(f.x-tx, f.y-ty) < f.size*6) {
           food.eaten = true;
-          f.ateAt = t;
+          f.ateAt = scene.time;
         }
       } else f.interest = null;
       tx = clamp(tx, f.size*10 + 3, width - f.size*10 - 3);
@@ -76,7 +96,8 @@
       f.turn = 1-Math.max(0,.44-2.3*(t-(f.turned ?? -1)));
       const pitch = clamp((ty-f.y)/Math.max(9,Math.abs(tx-f.x))*.4,-.28,.28);
       f.pitch = lerp(f.pitch || 0,pitch,1-Math.exp(-5*dt));
-      const ratio = 1 - Math.exp(-k * dt);
+      const maxSpeed=(f.interest ? .84 : .43)*width;
+      const ratio = Math.min(1-Math.exp(-k*dt),maxSpeed*dt/Math.max(1,Math.hypot(tx-f.x,ty-f.y)));
       f.x = lerp(f.x, tx, ratio);
       f.y = lerp(f.y, ty, ratio);
     }

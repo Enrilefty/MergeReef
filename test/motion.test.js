@@ -40,3 +40,19 @@ test('feeding is bounded, temporary and attracts fish', () => {
   assert.ok(scene.fish.some(f=>f.ateAt>0));
   assert.equal(scene.crumbs.length,0);
 });
+
+test('held animals continue breathing without jumping forward when released',()=>{
+  for (const gait of ['glide','pulse','scuttle','dart']) {
+    const scene={width:960,height:408,time:0,crumbs:[],fish:motion.layout(people.slice(0,1),960,408)};
+    const f=scene.fish[0];
+    f.gait=gait;
+    for(let i=0;i<120;i++)motion.tick(scene,1/30);
+    const {x,y,beat,swim}=f;
+    scene.held=f;
+    for(let i=0;i<200;i++)motion.tick(scene,1/30);
+    assert.ok(f.x===x && f.y===y && f.swim===swim && f.beat>beat);
+    scene.held=null;
+    motion.tick(scene,1/30);
+    assert.ok(Math.hypot(f.x-x,f.y-y)<12);
+  }
+});

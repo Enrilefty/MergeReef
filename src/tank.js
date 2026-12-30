@@ -298,10 +298,9 @@
     actor(f,active) {
       if(this.wild) return this.wildActor(f,active);
       const ctx = this.ctx, t = this.scene.time;
-      const angle = f.phase + t*f.speed;
-      const depth = active ? 1.13 : .98 + Math.sin(angle)*.05;
+      const depth = active ? 1.13 : (f.depth??1);
       const z = f.size * depth;
-      const kick = Math.sin(t*3.36 + f.phase);
+      const kick = Math.sin(f.beat*3.36);
       const x = Math.round(f.x), y = Math.round(f.y);
       ctx.save();
       ctx.translate(x,y);
@@ -309,7 +308,7 @@
       ctx.rotate((f.pitch ?? 0) + kick * (f.gait==='glide' ? .05 : .09));
       ctx.scale(z,z);
       if (!active && f.layer===0 && this.scene.fish.length>2) ctx.globalAlpha=.9;
-      body(ctx,f.item,t + f.phase);
+      body(ctx,f.item,f.beat);
       ctx.restore();
       if (f===this.hovered) {
         nickname(ctx,name(f),x,Math.max(15,y-7*z-14),this.scene.width);

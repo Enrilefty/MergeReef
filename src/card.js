@@ -104,7 +104,7 @@
       'text{font-family:ui-monospace,Consolas,monospace;font-weight:bold}',
       '.nickname{opacity:0;fill:#173749;stroke:#ffffeb;stroke-width:4px;stroke-linejoin:round;paint-order:stroke;pointer-events:none}',
       '.resident:hover .nickname,.resident:focus .nickname{opacity:1}',
-      '.resident:hover>g>g,.resident:focus>g>g{animation-play-state:paused!important}',
+      '.resident:hover>g>g,.resident:focus>g>g,.resident:hover .flip,.resident:focus .flip{animation-play-state:paused!important}',
       '.edge,.near,.bubble,.glint{pointer-events:none}',
       wild ? atlas.STYLE : '',
       '.bob{animation:bob 4s ease-in-out infinite}',
@@ -143,12 +143,27 @@
       const duration = Math.round(7+travel/28) + (person.seed % 5) + Number(gait==='pulse')*2;
       const delay = solo ? 0 : -Math.round((person.seed % 91) / 100 * duration*100)/100;
       const dive = solo ? 58 : shown.length<=4 ? 22 : 12;
-      const turns = [[0,0,0,1],[9,.46,-.46,1],[17,.82,.1,.94],[22,.97,.84,.87],
+      const turns = [[0,0,0,1],[6,.20,-.2,1],[9,.46,-.46,1],[17,.82,.1,.94],[22,.97,.84,.87],
         [25,1,1,.84],[30,.926,.5,.82],[37,.63,-.1,.82],[49,.07,-.42,.85],
         [60,-.49,.31,.94],[70,-.94,.97,1],[75,-1,.7,1.02],[80,-.95,.08,1.03],
         [88,-.64,-.43,1.01],[94,-.29,-.28,1],[100,0,0,1]];
-      const timeline = turns.map(([p,dx,dy,s]) => p+'%{transform:translate('+
-        Math.round(dx*travel)+'px,'+Math.round(dy*dive)+'px) scale('+s+')}').join('');
+      const timeline = turns.map(([p,dx,dy,s]) => {
+        const a=p*Math.PI/50;
+        if(gait==='glide') {
+          dx=Math.sin(a);dy=.88*Math.sin(2*a-.42);
+        } else if (gait==='pulse') {
+          dx*=.77;dy=.88*dy+.27*Math.sin(4*a);
+        } else if(gait==='scuttle'){
+          dx*=.86;dy=.48*dy+.23*Math.cos(6*a);
+        } else {
+          // The pauses either side of a quick dash make a larger shoal less mechanical.
+          if (p===37) dx=.77;
+          if (p===49) dx=-.14;
+          if (p===60) dx=-.39;
+        }
+        return p+'%{transform:translate('+Math.round(dx*travel)+'px,'+
+          Math.round(dy*dive)+'px) scale('+s+')}';
+      }).join('');
       style.push('@keyframes swim'+i+'{'+timeline+'}');
       const tag = nameTag(person, scale);
       return resident(person, options.demo, `<g transform="translate(${x} ${y})">
