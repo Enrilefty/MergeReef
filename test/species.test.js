@@ -22,12 +22,26 @@ test('reject invalid palettes, dangerous names, empty sprites and repeated IDs',
   assert.throws(() => species.collection([fish, fish]), { detail: 'duplicate' });
 });
 
-test('selection survives sorting and rewards an artist with their own design', () => {
+test('selection survives sorting and is controlled by the repository preset', () => {
   const a = species.pick(items, 'Fin');
   assert.equal(species.pick([...items].reverse(), 'fin'), a);
-  const mine = { ...items[1], id: 'my-fish', artist: 'FIN' };
-  assert.equal(species.pick([...items, mine], 'fin'), mine);
+  const override = items.map(i => i === a ? i : { ...i, artist: 'FIN' });
+  assert.equal(species.pick(override, 'fin'), a);
   for (const f of items) {
     if (a !== f) assert.equal(species.pick(items.filter(x => x !== f), 'Fin'), a);
+  }
+});
+
+test('all 24 animals are covered by curated presets, with explicit IDs for maintainers', () => {
+  assert.ok(items.length >= 24);
+  const ids = new Set();
+  for (const name of Object.keys(species.POOLS)) {
+    for (const item of species.pool(items, name)) ids.add(item.id);
+  }
+  assert.ok(ids.size >= 24);
+  assert.equal(species.pool(items, 'all'), items);
+  assert.equal(species.pick(species.pool(items, ['tux']), 'anyone').id, 'tux');
+  for (const invalid of ['constructor', 'bogus', [], ['tux', 'tux'], ['missing']]) {
+    assert.throws(() => species.pool(items, invalid), { code: 'badPool' });
   }
 });

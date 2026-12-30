@@ -9,6 +9,13 @@
   const ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
   const COLOR = /^#[a-f0-9]{6}$/i;
   const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+  const POOLS = Object.freeze({
+    classic: ['blueberry','bubble','ember','midnight','mint','mochi','orchid','pearl','pistachio','silk','sunbeam','tangerine'],
+    polar: ['ice','tux','orion','pearl','mint','luna','saw','blueberry'],
+    garden: ['bamboo','mochi','koi','pistachio','prawn','silk','pumpkin','bubble'],
+    deep: ['orchid','midnight','ember','dumbo','pearl','ribbon','saw','orion'],
+    festival: ['poppy','sunbeam','ember','prawn','tangerine','pumpkin','silk','koi']
+  });
 
   function validate(item) {
     const fail = field => { throw new core.ReefError('badSpecies', field); };
@@ -42,12 +49,24 @@
     return items;
   }
 
-  // Rendezvous hashing keeps existing assignments stable when unrelated species arrive.
-  // A contributor who drew a species gets one of their own designs first.
-  function pick(items, author, repo = '', local = false) {
-    const own = local ? [] : items.filter(item => item.artist?.toLowerCase() === author.toLowerCase());
+  function pool(items, choice = 'classic') {
+    if (choice === 'all') return items;
+    const ids = Array.isArray(choice) ? choice :
+      typeof choice === 'string' && Object.hasOwn(POOLS, choice) ? POOLS[choice] : [];
+    if (!ids.length || ids.length > 48 || new Set(ids).size !== ids.length) {
+      throw new core.ReefError('badPool');
+    }
+    return ids.map(id => {
+      const item = items.find(i => i.id === id);
+      if (!item) throw new core.ReefError('badPool', id);
+      return item;
+    });
+  }
+
+  // Rendezvous hashing only considers the owner's pool. Credits are never overrides.
+  function pick(items, author, repo = '') {
     let winner, high = -1;
-    for (const item of own.length ? own : items) {
+    for (const item of items) {
       const score = core.seed(repo + '/' + author + '/' + item.id);
       if (score > high || (score === high && item.id < winner.id)) {
         winner = item;
@@ -81,5 +100,5 @@
       '  "pixels": [', '    "' + item.pixels.join('",\n    "') + '"', '  ]', '}', ''
     ].join('\n');
   }
-  return { WIDTH, HEIGHT, validate, collection, pick, runs, stringify };
+  return { WIDTH, HEIGHT, validate, collection, pick, runs, stringify, pool, POOLS };
 });

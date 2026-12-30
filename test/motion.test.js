@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const motion = require('../src/motion.js');
 const core = require('../src/core.js');
 const species = require('../src/species.js');
-const items = require('../scripts/catalog.js')();
+const items = species.pool(require('../scripts/catalog.js')(), 'classic');
 const demo = core.parseFile(JSON.stringify(require('../examples/tidepool.json')));
 const people = core.school(demo);
 

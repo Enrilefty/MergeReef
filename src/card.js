@@ -56,6 +56,7 @@
       throw new core.ReefError('invalidBackground');
     }
     const people = core.school(data, options.bots);
+    const available = species.pool(items, options.pool);
     const shown = people.slice(0, MAX_FISH);
     const slots = positions(shown.length);
     const type = { commits: 'COMMIT AUTHOR', pulls: 'PR AUTHOR', forks: 'FORK OWNER', stars: 'STAR' }[core.kind(data)];
@@ -79,7 +80,7 @@
     const fish = shown.map((person, i) => {
       const { x, y, travel } = slots[i];
       const scale = shown.length === 1 ? 7 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
-      const item = species.pick(items, person.author, data.repo, person.local);
+      const item = species.pick(available, person.author, data.repo);
       if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + sprite(item) + '</g>');
       const duration = Math.round(9 + travel / 12) + (person.seed % 3);
       const delay = shown.length === 1 ? 0 : -(person.seed % 91) / 100 * duration;

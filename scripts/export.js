@@ -24,6 +24,7 @@ async function main() {
     allowPositionals: true,
     options: {
       from: { type: 'string' }, mode: { type: 'string', default: 'auto' },
+      pool: { type: 'string', default: 'classic' }, animals: { type: 'string' },
       theme: { type: 'string', default: 'lagoon' }, pages: { type: 'string', default: '1' },
       out: { type: 'string', default: 'out/reef.svg' }, snapshot: { type: 'string' },
       bots: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }
@@ -32,6 +33,7 @@ async function main() {
   if (opts.help || positionals.length + Number(Boolean(opts.from)) !== 1) {
     console.log('node scripts/export.js OWNER/REPO | --from reef.json\n' +
       '  [--mode auto|pulls|commits|forks|stars] [--theme lagoon|twilight|abyss] [--pages 1..10]\n' +
+      '  [--pool classic|all|polar|garden|deep|festival | --animals ice,orion]\n' +
       '  [--bots] [--out out/reef.svg] [--snapshot out/reef.json]');
     if (!opts.help) process.exitCode = 1;
     return;
@@ -47,6 +49,7 @@ async function main() {
     ? { data: core.parseFile(fs.readFileSync(opts.from, 'utf8')) }
     : await github.reef(positionals[0], { mode: opts.mode, pages: Number(opts.pages), bots: opts.bots });
   const { data } = result;
+  if (opts.animals !== undefined) opts.pool = opts.animals.split(',').map(id => id.trim());
   const image = render(data, opts);
   save(opts.out, image);
   if (opts.snapshot) save(opts.snapshot, JSON.stringify(data, null, 2) + '\n');
