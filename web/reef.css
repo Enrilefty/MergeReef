@@ -313,6 +313,8 @@ body:has(.solo) .solo{inset:37px 0 0}
 #viewRepo[href]:hover{text-decoration:underline;text-underline-offset:4px}
 .view .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .view .toolbar{padding:10px 15px;display:flex}
+.view.homeTabs #modes{display:flex}
+.view.homeTabs .toolbar{justify-content:flex-start}
 .view .sceneMeta{padding:10px 16px}
 .view .waterTag{max-width:none}
 .view .tank,.view .hints{grid-column:1/-1}
@@ -323,6 +325,8 @@ body:has(.solo) .solo{inset:37px 0 0}
   .view .viewHeading{margin:20px 0 14px;gap:5px;display:block}
   #viewRepo{font-size:13px;margin-top:6px;line-height:1.45}
   .view .toolbar{padding:9px 4px}
+  .view.homeTabs .toolbar{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:3px;padding-left:9px}
+  .view.homeTabs .switch{width:auto}
   .view .sceneMeta{padding:9px}
   .view .tank:not(.solo){aspect-ratio:240/228}
   .view .waterTag,.view .people i{display:none}

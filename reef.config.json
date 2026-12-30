@@ -1,6 +1,6 @@
 {
   "repo": "JunAn-JuNan/MergeReef",
-  "mode": "auto",
+  "mode": "commits",
   "theme": "desert",
   "pool": "native",
   "assign": { "JunAn-JuNan": "fennec" },

@@ -181,6 +181,7 @@
     const MAX=limit();
     $('hint').textContent=tr(tank.paused?'still':source==='demo'?'demoHint':habitat.wild(theme)?'wildHint':'hint');
     const kind=core.kind(data);
+    document.body.classList.toggle('homeTabs',Boolean(state.home && assets.archive?.rows.length));
     const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
     const num=kind==='stars'?data.stars:people.reduce((acc,person)=>acc+person.entries.length,0);
     $('stats').textContent=unit(num,kind)+'  ·  '+unit(people.length,group);
@@ -282,18 +283,33 @@
     return {theme,pool,seed,assign:{...assign},pages,bots};
   }
 
-  async function openOwner() {
+  function publishedPulls(repo,settings) {
+    if(!assets.archive?.rows.length || repo.toLowerCase()!==assets.archive.repo.toLowerCase())return false;
+    const pages=settings.pages??state.pages;
+    const data=ReefHistory.asSample(assets.archive,pages);
+    if(!core.school(data,settings.bots??state.bots).length)return false;
     cancel();
-    const {repo,mode,pages,bots}=assets.owner;
+    $('repo').value=data.repo;
+    setData(data,'public',{published:true,hasMore:assets.archive.rows.length>pages*100},settings);
+    return true;
+  }
+
+  async function openOwner(requested,keepSettings=false) {
+    cancel();
+    const {repo}=assets.owner;
+    const mode=requested||assets.owner.mode;
+    const settings=keepSettings?{}:ownerSettings();
+    const {pages=state.pages,bots=state.bots}=settings;
     const data=assets.published.find(item=>item.repo===repo);
+    if(['pulls','auto'].includes(mode) && publishedPulls(repo,settings))return;
     const commits=mode==='commits' || (mode==='auto' && assets.archive &&
       !assets.archive.rows.some(row=>row[2] && (!row[3]||bots)));
     if(data && commits && pages===1) {
       $('repo').value=repo;
-      setData(data,'public',{published:true,fallback:mode==='auto'},ownerSettings());
+      setData(data,'public',{published:true,fallback:mode==='auto'},settings);
       return;
     }
-    await load(repo,mode,ownerSettings());
+    await load(repo,mode,settings);
   }
 
   function controls() {
@@ -571,7 +587,8 @@
     const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
     const actions=el('div','actions');
     actions.append(button('reef.svg',()=>download('reef.svg',
-      card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,atlases:assets.atlases,demo:state.source==='demo'}),
+      card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,atlases:assets.atlases,
+        archive:state.source==='public'?assets.archive:null,demo:state.source==='demo'}),
       'image/svg+xml'),'primary','download'),copyButton);
     if(interactive) {
       const share=button(tr('share'),()=>copyValue(interactive,share),'pale','share');
@@ -623,13 +640,18 @@
     state.view=query.get('view')==='1'||query.get('home')==='1';
     document.body.classList.toggle('view',state.view);
     $('make').href=location.pathname;
-    if(query.get('home')==='1'){
+    state.home=query.get('home')==='1';
+    // A published landing page opens on its own contributors. Explicit
+    // gallery links and a plain offline build still open fictional examples.
+    const landing=assets.published.some(item=>item.repo===assets.owner.repo)
+      && !['view','theme','repo','demo','mode','pool','seed'].some(k=>query.has(k));
+    if(state.home||landing){
       Object.assign(state,ownerSettings());
       state.data=core.snapshot(assets.owner.repo,[]);
       state.source='public';
       state.meta={scanned:0};
       language();
-      return openOwner();
+      return openOwner(['commits','pulls'].includes(mode)?mode:undefined);
     }
     if(card.THEMES.includes(theme))resetCast(theme);
     if(query.has('repo'))state.seed=0;
@@ -659,6 +681,7 @@
       const settings={};
       if(pins.length)try {habitat.check({assign},pool());settings.assign=assign;} catch { /* ignore malformed pins */ }
       const repo=query.get('repo');
+      if(state.view && mode==='pulls' && publishedPulls(repo,settings))return;
       const snapshot=assets.published.find(item=>item.repo.toLowerCase()===repo.toLowerCase());
       if(state.view && mode==='commits' && state.pages===1 && snapshot){
         setData(snapshot,'public',{published:true},settings);
@@ -676,11 +699,20 @@
     on($('expand'),large);
   }
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=ReefIcons.draw(node.dataset.icon));
-  $('brand').onclick=e=>{if(!state.view){e.preventDefault();localDemo();}};
+  $('brand').onclick=e=>{
+    e.preventDefault();
+    if(state.view)location.href=location.pathname;
+    else if(assets.published.length)openOwner();
+    else localDemo();
+  };
   $('repoForm').onsubmit=e=>{e.preventDefault();load($('repo').value);};
   $('lang').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';language();};
   $('ours').onclick=()=>openOwner();
-  $('demo').onclick=()=>localDemo();
+  $('demo').onclick=()=>{
+    localDemo();
+    resetCast('rainforest');
+    stage();
+  };
   $('import').onclick=()=>$('json').click();
   $('json').onchange=async e=>{
     const file=e.target.files[0];
@@ -705,6 +737,8 @@
   for (const b of $('modes').children) b.onclick=()=>{
     if(state.source==='file')return toast(tr('fileMode'));
     if(state.source==='demo') localDemo(b.dataset.mode);
+    else if(state.meta.published && state.data.repo===assets.owner.repo)
+      openOwner(b.dataset.mode,true);
     else load(state.data.repo,b.dataset.mode);
   };
   $('guide').onclick=help;
