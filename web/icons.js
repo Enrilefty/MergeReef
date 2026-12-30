@@ -1,6 +1,7 @@
 /* Small consistent inline line icons. */
 window.ReefIcons = (() => {
   const paths = {
+    paw:'M5 17c1-2 3-2 4-5 2-3 4-3 6 0 1 3 3 3 4 5 1 4-3 5-5 4l-2-.5-2 .5c-2 1-6 0-5-4zM7 6a1.7 2.7 0 1 0 3.4-1A1.7 2.7 0 1 0 7 6zm7-1a1.7 2.7 0 1 0 3.4 1A1.7 2.7 0 1 0 14 5zM2 11a1.6 2 0 1 0 3-1 1.6 2 0 1 0-3 1zm17-1a1.6 2 0 1 0 3 1 1.6 2 0 1 0-3-1z',
     shuffle:'M3 6h3q2 0 4 4m4 5q1.5 3 4 3h3m-3-3 3 3-3 3M3 18h3q2 0 5-6t6-6h4m-3-3 3 3-3 3',
     arrow:'M4 12h16m-6-6 6 6-6 6',arrowUp:'M6 18 18 6M7 6h11v11',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',
     close:'M6 6l12 12M6 18 18 6',expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',

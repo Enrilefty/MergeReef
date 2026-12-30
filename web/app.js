@@ -73,8 +73,18 @@
     ? (state.source==='demo'||small ? 5 : ReefTrails.LIMIT)
     : (small ? 12 : ReefMotion.LIMIT);
   const exampleDraw = {desert:105,savanna:187,rainforest:143,wetland:20};
+  const sceneOrder=['desert','rainforest','savanna','wetland','lagoon','arctic','twilight','lotus','abyss','ruins'];
+  const savedScenes=new Map();
   const resetCast = theme => Object.assign(state,{theme,page:0,pool:'native',assign:{},
     seed:state.source==='demo'?(exampleDraw[theme]||0):0});
+  function chooseScene(key) {
+    if(state.theme===key)return;
+    const {theme,pool,seed,assign}=state;
+    savedScenes.set(theme,{pool,seed,assign:{...assign}});
+    resetCast(key);
+    if(savedScenes.has(key))Object.assign(state,savedScenes.get(key));
+    stage();
+  }
   let notice, request;
 
   function toast(text) {
@@ -220,6 +230,7 @@
   function setData(data,source,meta={},settings={}) {
     tank.focus=null;
     const changed=source!==state.source || data.repo.toLowerCase()!==state.data.repo.toLowerCase();
+    if(changed||settings.theme)savedScenes.clear();
     if(changed)state.assign={};
     Object.assign(state,settings);
     // The maker can switch habitats while a public sample is in flight.
@@ -314,20 +325,18 @@
 
   function controls() {
     $('scenes').replaceChildren();
-    for (const key of ['lagoon','rainforest','desert','savanna','wetland','arctic','twilight','lotus','abyss','ruins']) {
-      const b = button('',()=>{
-        if (state.theme===key) return;
-        resetCast(key);
-        stage();
-      });
+    for (const key of sceneOrder) {
+      const b = button('',()=>chooseScene(key));
       b.dataset.scene=key;
       title(b,key);
+      const preview=el('span','landmark');
       for(const url of Object.values(assets.scenes[key+'-small'])){
         const img=new Image();
         img.alt='';
         img.src=url;
-        b.append(img);
+        preview.append(img);
       }
+      b.append(preview,el('span','caption',tr('short'+key)));
       $('scenes').append(b);
     }
   }
@@ -392,7 +401,7 @@
     const profile=core.profile(who,state.source==='demo');
     if(profile) add(link(tr('profile'),profile,'outline'));
     if(profile && !state.view) {
-      const picker=button(tr('assigned'),()=>pin(who),'pale','fish');
+      const picker=button(tr('assigned'),()=>pin(who),'pale','paw');
       picker.id='pin';
       add(picker);
     }
@@ -710,6 +719,7 @@
   $('ours').onclick=()=>openOwner();
   $('demo').onclick=()=>{
     localDemo();
+    savedScenes.clear();
     resetCast('rainforest');
     stage();
   };
@@ -744,6 +754,11 @@
   $('guide').onclick=help;
   $('people').onclick=roster;
   $('animals').onclick=animals;
+  $('surprise').onclick=()=>{
+    const other=sceneOrder.filter(k=>k!==state.theme);
+    chooseScene(other[Math.floor(Math.random()*other.length)]);
+    toast(tr(state.theme));
+  };
   $('export').onclick=save;
   $('options').onclick=settings;
   $('pause').onclick=()=>pause(!tank.paused);

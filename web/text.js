@@ -1,4 +1,8 @@
 window.ReefText = {
+  scenes:['选择栖息地','Choose a habitat'],surprise:['随机场景','Surprise me'],
+  shortlagoon:['浅湾','Lagoon'],shorttwilight:['沉船','Wreck'],shortabyss:['晶洞','Abyss'],
+  shortlotus:['荷塘','Pond'],shortarctic:['冰海','Ice'],shortruins:['遗迹','Ruins'],
+  shortdesert:['沙漠','Desert'],shortrainforest:['雨林','Jungle'],shortsavanna:['草原','Savanna'],shortwetland:['湿地','Marsh'],
   make:['制作我的','Create'],captured:['快照','SAVED'],
   capturedNote:['发布时的公开提交快照，最新记录日期为 ','Public snapshot published with the site. Latest commit dated '],
   mergedNote:['已合并 PR 的发布快照，最新合并日期为 ','Published PR snapshot. Latest merge dated '],

@@ -259,6 +259,10 @@ def run(browser, folder, width, lang):
     page.click('[data-id=fennec]')
     page.click('#animals')
     page.click('#shuffle')
+    page.click('#surprise')
+    assert page.locator('[data-scene=desert]').get_attribute('aria-pressed')=='false'
+    assert page.locator('#scenes .caption').count()==10
+    page.click('[data-scene=desert]')
     page.click('#export')
     snippet=page.input_value('textarea.code')
     assert 'pin=fin51%7Efennec' in snippet and 'seed=' in snippet
@@ -275,6 +279,7 @@ def run(browser, folder, width, lang):
     assert not page.locator('#pin').count()
     page.click('#close')
     assert not page.locator('#animals').is_visible()
+    assert not page.locator('#surprise').is_visible()
     assert not page.locator('#export').is_visible()
     assert page.locator('#viewTitle').is_visible()
     page.goto(url.split('?')[0]+'?'+query.replace('view=1','view=0'))
