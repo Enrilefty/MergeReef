@@ -7,12 +7,12 @@ const hab=require('../src/habitats.js');
 const weather=require('../src/weather.js');
 const fish=require('../scripts/catalog.js')();
 
-test('each land habitat has five original two-row, sixteen-frame atlases',()=>{
-  const names=new Set(fish.map(a=>a.id));
+test('each native wildlife species has its own two-row, sixteen-frame atlas',()=>{
+  const names=new Set();
   assert.equal(hab.THEMES.length,10);
   for(const theme of Object.keys(hab.LAND)){
     const animals=hab.pool(fish,theme);
-    assert.equal(animals.length,5);
+    assert.ok(animals.length>=(theme==='desert'?8:5));
     for (const a of animals) {
       assert.ok(!names.has(a.id));
       names.add(a.id);
@@ -22,7 +22,7 @@ test('each land habitat has five original two-row, sixteen-frame atlases',()=>{
       assert.ok(png.includes('tRNS') && png.length<12000);
     }
   }
-  assert.equal(names.size,44);
+  assert.equal(names.size,Object.values(hab.LAND).flat().length);
 });
 
 test('ambient motion is deterministic, fades at the seam and works in both aspect ratios',()=>{

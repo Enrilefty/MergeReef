@@ -167,7 +167,7 @@ def run(browser, folder, width, lang):
         assert page.locator(f'[data-scene="{scene}"]').get_attribute('aria-pressed')=='true'
         if scene in ['rainforest','savanna','desert','wetland']:
             page.click('#animals')
-            assert page.locator('.gallery canvas').count()==5
+            assert page.locator('.gallery canvas').count()==int(page.text_content('#animalCount'))>=5
             page.click('#close')
     for mode in ['commits','pulls']:
         page.click(f'[data-mode="{mode}"]')
@@ -237,7 +237,7 @@ def run(browser, folder, width, lang):
     assert page.text_content('#animalCount')=='2'
     page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=pulls&theme=desert')
     page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
-    assert page.text_content('#animalCount')=='5'
+    assert int(page.text_content('#animalCount'))>=8
     assert ('1 / 9' if width>670 else '1 / 11') in page.text_content('#pageNumber')
     page.evaluate('''()=>{const draw=ReefTank.Tank.prototype.draw;
       ReefTank.Tank.prototype.draw=function(){window.visibleCast=this.scene.fish.filter(f=>!f.hidden).length;draw.call(this)}}''')

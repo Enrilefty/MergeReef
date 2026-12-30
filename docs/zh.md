@@ -49,7 +49,7 @@ node scripts/export.js --config reef.config.json --out out/owner.svg
 
 | 场景参数 | 可选物种 |
 | --- | --- |
-| `desert` 落日沙漠 | `fennec` 耳廓狐、`camel` 单峰驼、`jerboa` 跳鼠、`falcon` 猎隼、`tortoise` 沙漠陆龟 |
+| `desert` 落日沙漠 | `fennec` 耳廓狐、`camel` 单峰驼、`jerboa` 跳鼠、`falcon` 猎隼、`tortoise` 沙漠陆龟、`oryx` 阿拉伯剑羚、`scorpion` 红岩蝎、`owl` 穴鸮 |
 | `rainforest` 雾瀑雨林 | `jaguar` 美洲豹、`treefrog` 红眼树蛙、`toucan` 巨嘴鸟、`macaw` 绯红金刚鹦鹉、`morpho` 蓝闪蝶 |
 | `savanna` 金色草原 | `giraffe` 长颈鹿、`elephant` 非洲象、`lion` 狮子、`zebra` 斑马、`roller` 紫胸佛法僧 |
 | `wetland` 霞光湿地 | `capybara` 水豚、`otter` 水獭、`mallard` 绿头鸭、`egret` 白鹭、`dragonfly` 红蜻蜓 |

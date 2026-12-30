@@ -160,5 +160,108 @@ def tortoise(f):
     f.line('9d4f37',1,(12,y+6),(20,y+8),(34,y+8),(43,y+6))
 
 
+def oryx(f):
+    a,b,c,d='504059','b48979','edd9b0','ffffe5'
+    y=33+f.bob
+    h=23+f.nod
+    tail=8+round(sin(f.t)*3)
+    f.line(b,2,(15,y-2),(10,y+2),(tail,y+7))
+    f.oval(tail,y+9,2,3,a)
+    f.legs(True,(17,36),y+3,6,3,(a,b,d))
+    f.oval(26,y,16,8,c)
+    f.oval(25,y-2,15,6,d)
+    f.line(b,2,(15,y+5),(23,y+7),(35,y+6))
+    f.legs(False,(17,36),y+3,6,3,(a,b,c),a)
+    f.line(c,10,(36,y),(43,h+2))
+    f.line(d,6,(34,y-3),(42,h+1))
+    # The far and near horns sweep behind the forehead at different angles.
+    for side in (0,1):
+        u=46-side*4
+        v=h-5
+        j=round(sin(f.t+.2)*2)
+        f.line(a,2,(u,v),(u-10,v-8),(u-23+j,v-12+side*2))
+        f.line('d1986e',1,(u-2,v-3),(u-10,v-9))
+    f.oval(45,h,8,7,d)
+    f.oval(52,h+4,6,4,c)
+    f.poly(a,(45,h-6),(48,h-6),(51,h+1),(55,h+4),(52,h+5),(46,h+1))
+    f.oval(56,h+3,2,2,INK)
+    f.poly(d,(40,h),(30,h-8+f.ear),(37,h-8+f.ear),(43,h-2))
+    f.line('e38d83',2,(34,h-6+f.ear),(40,h-2))
+    f.eye(47,h-1,True)
+    f.line(a,1,(56,h+6),(52,h+6),(50,h+5))
+
+
+def scorpion(f):
+    a,b,c,d='802342','cb3f30','f47131','ffcc52'
+    y=42+f.bob
+    # Eight walking feet. The tail swings in a springy arc above the pincers.
+    for side in range(2):
+        for j in range(4):
+            t=f.t+j*1.8+side*3.14
+            x=19+5*j
+            u=x-4+round(3*cos(t)) if not f.idle else x-3
+            v=51-round(3*max(0,sin(t))) if not f.idle else 51
+            f.line(a if not side else c,2,(x,y),(u,y+3),(u-2,v))
+            f.dot(u-2,v,d)
+    for j in range(8):
+        t=j*.42
+        wave=sin(f.t-j*.34)*j*.75
+        x=22-11*sin(t)+wave
+        v=y-13*(1-cos(t))
+        f.oval(x,v,4,4,a)
+        f.oval(x,v-1,3,3,b if j<5 else c)
+        f.box(x-1,v-3,3,1,d)
+    f.poly('50213e',(x+1,v-3),(x+7,v-2),(x+11,v+6),(x+4,v+2),(x,v+2))
+    f.line('c95969',1,(x+5,v-2),(x+9,v+4))
+    f.oval(27,y,13,6,a)
+    for j in range(3):
+        f.oval(19+j*5,y-1,4,5,b)
+        f.line(c,2,(18+j*5,y-5),(17+j*5,y-2))
+    f.oval(38,y-3,9,8,c)
+    f.eye(36,y-6,True)
+    f.eye(42,y-6,True)
+    f.line(a,1,(37,y-1),(39,y),(41,y-1))
+    for j in range(2):
+        x=50+j*3
+        v=y-3-j*11+round(2*sin(f.t+j*1.5))
+        k=round(2*(1+sin(f.t+j)))
+        f.line(b,4,(38+j*5,y+1),(x-3,v+4),(x+1,v))
+        f.oval(x,v,5,4,b)
+        f.poly(c,(x-4,v),(x-2,v-5),(x+4,v-6-k),(x+7,v-3-k),(x+1,v-2))
+        f.poly(c,(x-2,v+1),(x+7,v-1),(x+3,v+4),(x,v+4))
+        f.line(d,1,(x-3,v-4),(x+3,v-6-k))
+
+
+def owl(f):
+    a,b,c,d='593549','92503b','d68b50','ffdf94'
+    y=27+f.breathe
+    wing=round((5 if f.idle else 13)*sin(f.t))
+    for side in (-1,1):
+        for j in range(4):
+            u=32+side*(26-j*3)
+            v=y+wing+j*2
+            f.poly(a,(32+side*8,y-5),(u,v-4),(u,v+1),(u-4*side,v+5),(32+side*8,y+7))
+            f.line(c,2,(u-3*side,v-3),(32+side*9,y))
+    f.oval(32,y+5,13,11,b)
+    f.oval(34,y+7,10,9,d)
+    for v in [8,12]:
+        for x in [29,34,39]:
+            f.line(b,1,(x-1,y+v),(x,y+v+1),(x+1,y+v))
+    for x in [28,38]:
+        f.box(x-1,y+15,4,2,'ffad35')
+    h=y-5+f.nod
+    x=33+f.breathe
+    f.oval(x,h,14,12,b)
+    f.oval(x,h-2,14,10,c)
+    for dx in [-6,6]:
+        f.oval(x+dx,h+1,6,7,CREAM)
+        f.oval(x+dx,h+1,5,5,a)
+        f.oval(x+dx,h+1,4,4,'ffcb34')
+        f.eye(x+dx+1,h+1)
+        f.line(d,2,(x+dx*2,h-6),(x+dx,h-7),(x+dx//2,h-5))
+    f.poly('ef7028',(x-2,h+4),(x+2,h+4),(x,h+8))
+    f.line(d,1,(x-2,h-10),(x+2,h-10))
+
+
 if __name__ == '__main__':
-    render(fennec,jerboa,camel,falcon,tortoise)
+    render(fennec,jerboa,camel,falcon,tortoise,oryx,scorpion,owl)

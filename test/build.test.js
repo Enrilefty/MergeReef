@@ -6,6 +6,7 @@ const os=require('node:os');
 const path=require('node:path');
 const vm=require('node:vm');
 const {build}=require('../scripts/build.js');
+const {THEMES,LAND}=require('../src/habitats.js');
 
 test('standalone page bundles all assets with no external scripts', t=>{
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'mergereef-build-'));
@@ -20,7 +21,7 @@ test('standalone page bundles all assets with no external scripts', t=>{
   const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
   assert.equal(scripts.length,2);
   for (const [,js] of scripts) new vm.Script(js);
-  assert.equal((html.match(/data:image\/png;base64/g)||[]).length,10*2*4+20);
+  assert.equal((html.match(/data:image\/png;base64/g)||[]).length,THEMES.length*2*4+Object.values(LAND).flat().length);
   const ids=[...html.matchAll(/ id="([a-zA-Z0-9-]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
 });

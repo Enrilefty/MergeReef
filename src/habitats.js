@@ -18,7 +18,10 @@
       animal('camel','单峰驼','Dromedary','walk',24,1.23,1.19),
       animal('jerboa','跳鼠','Jerboa','hop',32,1.13,.74),
       animal('falcon','猎隼','Falcon','fly',30,.76,.90,28,46),
-      animal('tortoise','沙漠陆龟','Desert tortoise','walk',16,1.65,.74,52,32)
+      animal('tortoise','沙漠陆龟','Desert tortoise','walk',16,1.65,.74,52,32),
+      animal('oryx','阿拉伯剑羚','Arabian oryx','walk',24,.96,1.15,52,50),
+      animal('scorpion','红岩蝎','Red rock scorpion','walk',12,.76,.72,52,38),
+      animal('owl','穴鸮','Burrowing owl','fly',18,.88,.82,28,44)
     ],
     rainforest: [
       animal('jaguar','美洲豹','Jaguar','walk',20,.88,1.1,52,39),
@@ -43,6 +46,9 @@
     ]
   };
   const THEMES = [...Object.keys(WATER),...Object.keys(LAND)];
+  // Curated draws keep the fictional example varied. Real repositories
+  // never depend on these seeds.
+  const EXAMPLES = {desert:4291,rainforest:143,savanna:187,wetland:20};
   const wild = theme => Object.hasOwn(LAND,theme);
   const bad = id => { throw new core.ReefError('badPool',id); };
 
@@ -78,5 +84,5 @@
     return species.pick(available,who.author,seed ? repo+'#'+seed : repo);
   }
 
-  return { WATER, LAND, THEMES, wild, pool, check, pick };
+  return { WATER, LAND, THEMES, EXAMPLES, wild, pool, check, pick };
 });

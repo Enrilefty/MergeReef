@@ -7,10 +7,11 @@ const core=require('../src/core.js');
 const {render}=require('./export.js');
 const demo=require('../examples/tidepool.json');
 
-const examples={rainforest:143,savanna:187,wetland:20,lagoon:0};
+const {EXAMPLES}=require('../src/habitats.js');
 const dir=path.resolve(__dirname,'../docs/gallery');
 fs.mkdirSync(dir,{recursive:true});
-for (const [theme,seed] of Object.entries(examples)) {
+for (const theme of ['rainforest','savanna','wetland','lagoon']) {
+  const seed=EXAMPLES[theme]||0;
   const people=core.school(demo).slice(0,theme==='lagoon'?12:5);
   const data=core.snapshot(demo.repo,demo.pulls.filter(p=>people.some(who=>who.author===p.author)));
   const svg=render(data,{theme,seed,demo:true});

@@ -32,7 +32,7 @@
   const state = {
     lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',
     source:'demo', data:assets.demo, meta:{}, theme:'rainforest', pool:'native',
-    bots:false, pages:1, page:0, people:[], seed:143, assign:{}, view:false
+    bots:false, pages:1, page:0, people:[], seed:habitat.EXAMPLES.rainforest, assign:{}, view:false
   };
   const tr = key => copy[key]?.[state.lang==='zh'?0:1] ?? key;
   const fmt = n => n.toLocaleString(state.lang==='zh'?'zh-CN':'en-US');
@@ -72,7 +72,7 @@
   const limit = (small=tank.small) => habitat.wild(state.theme)
     ? (state.source==='demo'||small ? 5 : ReefTrails.LIMIT)
     : (small ? 12 : ReefMotion.LIMIT);
-  const exampleDraw = {desert:105,savanna:187,rainforest:143,wetland:20};
+  const exampleDraw = habitat.EXAMPLES;
   const sceneOrder=['desert','rainforest','savanna','wetland','lagoon','arctic','twilight','lotus','abyss','ruins'];
   const savedScenes=new Map();
   const resetCast = theme => Object.assign(state,{theme,page:0,pool:'native',assign:{},
