@@ -461,7 +461,9 @@
     if(e.key==='Escape'&&!$('dialog').open&&$('tankBox').classList.contains('solo'))zoom();
   });
 
-  museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,stage,roster,pause });
+  const postcard=(...args)=>ReefPostcard({tank,state,download,assets},...args);
+  museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,
+    stage,roster,pause,postcard });
   state.people=core.school(state.data);
   language();
 })();

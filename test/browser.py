@@ -49,6 +49,13 @@ def run(browser, folder, width, lang):
     assert page.locator('.shelfGrid .found').get_attribute('data-pr')=='99'
     page.click('.shelfGrid .found')
     assert '#99' in page.text_content('#dialogTitle')
+    with page.expect_download() as download:
+        page.click('#dialog .actions .primary')
+    dest=folder/'postcard.png'
+    download.value.save_as(dest)
+    head=dest.read_bytes()[:24]
+    assert head[:4]==b'\x89PNG' and int.from_bytes(head[16:20],'big')==1200
+    assert int.from_bytes(head[20:24],'big')==800
     page.click('#close')
     page.locator('.timeline').press('Home')
     assert '#93' in page.text_content('#memento')
