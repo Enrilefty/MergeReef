@@ -23,6 +23,7 @@ class Frame:
     def __init__(self, index, idle):
         self.im = Image.new('RGBA', (W,H))
         self.d = ImageDraw.Draw(self.im)
+        self.overlays = []
         self.i = index
         self.idle = idle
         self.t = index / FRAMES * tau
@@ -101,6 +102,8 @@ class Frame:
         frame = Image.new('RGBA',self.im.size)
         frame.paste(rgb(INK),mask=ImageChops.subtract(stroke,mask))
         frame.alpha_composite(self.im)
+        for paint in self.overlays:
+            paint(ImageDraw.Draw(frame))
         return frame
 
 
