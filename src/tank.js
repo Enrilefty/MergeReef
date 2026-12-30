@@ -197,6 +197,8 @@
         : motion.layout(this.people,s.width,s.height);
       s.time = 0;
       s.crumbs = [];
+      s.tracks=[];
+      s.call=null;
       for (const [i,f] of s.fish.entries()) {
         if (this.wild) {
           atlas(f.item,()=>this.draw());
@@ -255,6 +257,7 @@
       drawDepth(0);
       layer('middle',1);
       ReefWeather.draw(ctx,this.weather,w,h,t,this.small);
+      if(this.wild)this.tracks();
       ctx.fillStyle = '#c8ffff';
       for (let i=0; !this.wild && i<56; i++) {
         const rand = (i*127%53)/53;
@@ -317,6 +320,42 @@
       } else if (t-f.ateAt < .98) {
         heart(ctx,x-10,y-7*z-Math.floor((t-f.ateAt)*22));
       }
+    }
+
+    tracks() {
+      const ctx=this.ctx,{tracks,call,time}=this.scene;
+      ctx.save();
+      for (const {x,y,water,size,at} of tracks) {
+        const t=(time-at)/1.45;
+        ctx.globalAlpha=(1-t)*.47;
+        if(water) {
+          ctx.strokeStyle='#edfff8';ctx.lineWidth=1.6;
+          ctx.beginPath();
+          ctx.ellipse(x,y,size*(4+t*17),size*(.8+3*t),0,0,Math.PI*2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle=this.theme==='rainforest'?'#244f31':'#833723';
+          ctx.fillRect(x,y,size*3,size*1.5);
+          ctx.fillRect(x-size,y-size,size,size);
+        }
+      }
+      if(call) {
+        const t=(time-call.start)/1.6;
+        ctx.globalAlpha=1-t;
+        ctx.strokeStyle='#ffffdb';ctx.lineWidth=2;
+        for (const k of [1,.64]){
+          const r=6+t*46*k;
+          ctx.beginPath();
+          ctx.ellipse(call.x,call.y,r,this.theme==='wetland'?r*.32:r,0,0,Math.PI*2);
+          ctx.stroke();
+        }
+        ctx.fillStyle=this.theme==='rainforest'?'#e1fd71':'#fff8aa';
+        for(let i=0;i<7;i++){
+          const a=i*Math.PI*2/7;
+          ctx.fillRect(call.x+Math.cos(a)*t*46,call.y+Math.sin(a)*t*46-t*21,4,4);
+        }
+      }
+      ctx.restore();
     }
 
     wildActor(f,active) {

@@ -45,3 +45,23 @@ test('a held animal remains selectable, then resumes at the same point in its st
   assert.ok(Math.abs(held.x-x)<8);
   assert.equal(scene.time,1+1/30);
 });
+
+test('clicks attract the closest visible animal, preserve ground and never queue unbounded trails',()=>{
+  for (const [theme,items] of Object.entries(hab.LAND)) for(const item of items) {
+    const fish=trails.layout(demo.slice(0,2),[item],'a/b',{theme},960,408);
+    const scene={fish,width:960,height:408,time:0};
+    fish[0].hidden=true;
+    const f=fish[1], start=f.base;
+    let min=f.x;
+    for(let i=0;i<1200;i++){
+      if(i<130)trails.drop(scene,235,0);
+      trails.tick(scene,1/30);
+      min=Math.min(min,f.x);
+      assert.ok(f.x>0 && f.x<960 && f.y>0 && f.base<408);
+      if(['walk','hop'].includes(item.gait))assert.equal(f.base,start);
+      assert.ok(!scene.tracks||scene.tracks.length<=60);
+    }
+    assert.ok(min<240);
+    assert.ok(!f.visit && !scene.call && !fish[0].visit);
+  }
+});

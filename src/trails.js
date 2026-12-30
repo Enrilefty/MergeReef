@@ -119,10 +119,72 @@
 
   function tick(scene,dt) {
     scene.time+=dt;
+    if (scene.call && scene.time-scene.call.start>1.6)scene.call=null;
+    if(scene.tracks)scene.tracks=scene.tracks.filter(mark=>scene.time-mark.at<1.45);
     for (const f of scene.fish) {
       if (scene.held===f) continue;
-      f.localTime+=dt;
+      if (f.visit) {
+        approach(f,dt);
+      } else {
+        f.localTime+=dt;
+        position(f);
+      }
+      if(f.air || f.idle || f.hidden)continue;
+      if (!f.print || Math.abs(f.x-f.print.x)>=f.size*f.item.stride*.48) {
+        const water=f.item.gait==='paddle';
+        const mark={x:f.x-f.flip*f.size*12, y:f.base+(f.print?.side?1:-1)*f.size,
+          size:f.size,side:!f.print?.side,water,at:scene.time};
+        f.print=mark;
+        (scene.tracks??=[]).push(mark);
+        if(scene.tracks.length>60)scene.tracks.shift();
+      }
+    }
+  }
+
+  function drop(scene,x,y) {
+    scene.call={start:scene.time,x,y};
+    const f=scene.fish.filter(a=>!a.hidden).sort((a,b)=>
+      Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
+    if(!f)return;
+    const {width:w,height:h}=scene;
+    const margin=Math.max(32*f.size,w*.15);
+    const tx=clamp(x,margin,w-margin);
+    const ty=f.air ? clamp(y,Math.max(h*.16,27*f.size),h*.65) :
+      f.item.gait==='paddle'?clamp(y,h*.66,h*.88):f.base;
+    const back=f.visit?.back||[f.x,f.base];
+    // Retargeting replaces the excursion, keeping the same patrol waypoint.
+    f.visit={back,from:[f.x,f.base],to:[tx,ty],t:0,returning:false};
+  }
+
+  function approach(f,dt) {
+    const v=f.visit;
+    v.t+=dt;
+    const dx=v.to[0]-v.from[0], dy=v.to[1]-v.from[1];
+    const steps=clamp(Math.round(Math.hypot(dx,dy)/(f.size*f.item.stride)),1,24);
+    const duration=clamp(steps*f.cycle*.57,.55,5.5);
+    const u=Math.min(1,v.t/duration);
+    let progress=u;
+    if(f.item.gait==='hop'){
+      const p=u*steps, air=clamp((p%1-.105)*2,0,1);
+      progress=(Math.floor(p)+air*air*(3-2*air))/steps;
+    }
+    f.x=v.from[0]+dx*progress;
+    f.base=v.from[1]+dy*progress;
+    if(f.air) f.base-=Math.sin(u*Math.PI)*f.size*6;
+    f.y=f.base-(f.air?0:f.item.height*.46*f.size);
+    if(dx)f.flip=Math.sign(dx);
+    f.turn=1-.25*clamp(1-v.t/.2,0,1);
+    f.pitch=f.air?clamp(dy/Math.max(30,Math.abs(dx))*17,-12,12):0;
+    f.idle=u>=1;
+    f.frame=Math.floor((f.idle?(v.t-duration)*.7:u*steps)%1*16);
+    if (v.returning && u===1){
+      f.visit=null;
       position(f);
+    } else if (v.t>duration+1.45) {
+      v.returning=true;
+      v.from=v.to;
+      v.to=v.back;
+      v.t=0;
     }
   }
 
@@ -138,5 +200,5 @@
     return best;
   }
 
-  return {layout,path,position,tick,hit,keyframes};
+  return {layout,path,position,tick,hit,keyframes,drop};
 });
