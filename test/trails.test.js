@@ -10,7 +10,7 @@ test('walkers stay grounded, paddlers stay in water and fliers clear the canopy 
   for (const [theme,items] of Object.entries(hab.LAND)) {
     for (const [w,h] of [[960,408],[320,304]]) {
       for (const cast of [items,...items.map(i=>[i])]) {
-        for (const count of [1,5,12]) {
+        for (const count of [1,4,5,6,12]) {
           const fish=trails.layout(demo.slice(0,count),cast,'a/b',{theme},w,h);
           for (const f of fish) {
             const route=trails.keyframes(f);

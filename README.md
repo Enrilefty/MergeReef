@@ -57,7 +57,7 @@ Save the [owner config](reef.config.json) to reproduce a draw. An entry such as 
 
 - **Auto** requests recently updated closed PRs, keeps only merges with an author, and falls back to commit authors if that sample is empty. Use `--mode pulls` or `--mode commits` to force one source.
 - **One animal per author** per mode. The default sample is one page of up to 100 records. Use `--pages 1` through `--pages 10`. Bots are excluded by default. An unlinked Git author stays separate from a GitHub login.
-- **The roster** lists the sampled authors. The viewer paginates crowded scenes. The SVG shows at most 15 authors. A PR’s number fixes its keepsake slot in the collection, even when later merges arrive.
+- **The roster** lists the sampled authors. The viewer paginates crowded scenes. The SVG shows up to 6 authors on land or in wetlands and 15 underwater. A PR’s number fixes its keepsake slot in the collection, even when later merges arrive.
 - **Privacy**. The public loader contacts GitHub directly, without a token. Imported files remain in the browser. Review exports before publishing. Keep private data and personal tokens out of shared links.
 - **Hosting**. A shared public view can load a newer sample than the SVG. To publish an offline snapshot and a complete merged-PR archive for your project, see [Pages instructions](docs/PUBLISH.md).
 

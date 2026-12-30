@@ -69,7 +69,9 @@
   const personName = who => (who.local || who.star ? '' : '@')+who.author;
   const repoURL = () => 'https://github.com/'+state.data.repo;
   const project = 'https://github.com/JunAn-JuNan/MergeReef';
-  const limit = () => habitat.wild(state.theme) ? (state.source==='demo'?5:10) : ReefMotion.LIMIT;
+  const limit = (small=tank.small) => habitat.wild(state.theme)
+    ? (state.source==='demo'||small ? 5 : ReefTrails.LIMIT)
+    : (small ? 12 : ReefMotion.LIMIT);
   const exampleDraw = {desert:105,savanna:187,rainforest:143,wetland:20};
   const resetCast = theme => Object.assign(state,{theme,page:0,pool:'native',assign:{},
     seed:state.source==='demo'?(exampleDraw[theme]||0):0});
@@ -107,6 +109,15 @@
 
   const tank = new ReefTank.Tank($('sea'), {
     pause, select:visit, treasure:()=>museum ? museum.open() : roster(),
+    repage(wasSmall) {
+      const before=limit(wasSmall), after=limit();
+      if(before===after || state.people.length<=Math.min(before,after))return false;
+      const focused=state.people.indexOf(tank.focus);
+      state.page=Math.floor((focused>=0 ? focused : state.page*before)/after);
+      stage(true);
+      museum?.syncVisibility();
+      return true;
+    },
     interact:(x,y)=>museum?.click(x,y),
     overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
   });

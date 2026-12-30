@@ -161,9 +161,11 @@
       this.ctx.imageSmoothingEnabled = false;
       this.scene.width = width;
       this.scene.height = height;
+      const wasSmall=this.small;
       this.small = width < 1.55 * height;
       this.setBackground();
-      this.fill();
+      if (wasSmall!==this.small && this.controls.repage?.(!!wasSmall)) return;
+      this.fill(true);
     }
 
     setBackground() {
@@ -190,17 +192,24 @@
       this.fill();
     }
 
-    fill() {
+    fill(resizing=false) {
       const s = this.scene;
+      const previous=resizing ? new Map(s.fish.map(f=>[f.person,f])) : null;
       s.fish = this.wild
         ? ReefTrails.layout(this.people,this.items,this.repo,this,s.width,s.height)
         : motion.layout(this.people,s.width,s.height);
-      s.time = 0;
+      if(!resizing)s.time = 0;
       s.crumbs = [];
       s.tracks=[];
       s.call=null;
       for (const [i,f] of s.fish.entries()) {
+        const old=previous?.get(f.person);
+        if(old) f.hidden=old.hidden;
         if (this.wild) {
+          if(old) {
+            f.localTime=old.localTime/old.period*f.period;
+            ReefTrails.position(f);
+          }
           atlas(f.item,()=>this.draw());
           continue;
         }

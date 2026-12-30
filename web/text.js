@@ -54,7 +54,7 @@ window.ReefText = {
   play:['试着点一下','Try it'],
   playHelp:['悬停显示姓名，点动物打开关联的 GitHub 主页。示例和未关联账号显示记录。点击人数可打开名册，Esc 退出放大视图。','Hover for names and click for linked GitHub profiles. Demo and unlinked authors show their records. Select the author count to open the roster. Esc closes the large view.'],
   share:['复制链接','Copy link'], refresh:['更新仓库展示','Refresh the README'],
-  refreshHelp:['导出的 SVG 最多展示 15 组。数据更新后重新生成，或使用仓库主人保存的配置。不同阅读器可能只显示静态画面。','SVGs show up to 15 groups. Regenerate after changes or use a saved owner config. Some readers display a still frame.'],
+  refreshHelp:['SVG 最多展示 6 只陆地或湿地动物，水下最多 15 只。更新后可重新生成，也可复用主人配置。部分阅读器仅显示静态画面。','The SVG shows up to 6 wildlife or 15 aquatic animals. Regenerate after changes or use a saved owner config. Some readers display a still frame.'],
   sample:['示例','DEMO'],localData:['离线','FILE'],live:['公开','LIVE'],first:['回到示例海域','Open the sample reef'],
   choose:['至少选一种动物。','Pick at least one animal.'],contributors:['查看名单','View roster'],
   fileMode:['离线快照只包含当前数据类型。打开公开仓库后可以切换。','This snapshot only includes one mode. Load a public reef to switch.'],

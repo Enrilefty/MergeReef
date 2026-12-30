@@ -98,7 +98,7 @@ def run(browser, folder, width, lang):
     page.click('#load')
     page.wait_for_selector('#pageControls')
     page.click('#next')
-    assert '2 / 3' in page.text_content('#pageNumber')
+    assert ('2 / 3' if width>670 else '2 / 5') in page.text_content('#pageNumber')
     page.click('#people')
     page.locator('.list button').first.click()
     assert page.locator('.records b').count()==0
@@ -145,6 +145,18 @@ def run(browser, folder, width, lang):
     page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=pulls&theme=desert')
     page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
     assert page.text_content('#animalCount')=='5'
+    assert ('1 / 9' if width>670 else '1 / 11') in page.text_content('#pageNumber')
+    page.evaluate('''()=>{const draw=ReefTank.Tank.prototype.draw;
+      ReefTank.Tank.prototype.draw=function(){window.visibleCast=this.scene.fish.filter(f=>!f.hidden).length;draw.call(this)}}''')
+    page.locator('.timeline').press('Home')
+    assert page.evaluate('window.visibleCast')==1
+    page.set_viewport_size({'width':390 if width>670 else 1366,'height':900})
+    page.wait_for_function("n=>document.getElementById('pageNumber').textContent===n",
+                           arg='11 / 11' if width>670 else '9 / 9')
+    assert page.evaluate('window.visibleCast')==1
+    page.set_viewport_size({'width':width,'height':900})
+    page.locator('.timeline').press('End')
+    page.wait_for_function("n=>window.visibleCast===n",arg=6 if width>670 else 5)
     page.click('#export')
     assert 'seed=0' in page.input_value('textarea.code')
     page.click('#close')
