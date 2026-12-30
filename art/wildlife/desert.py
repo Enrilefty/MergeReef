@@ -1,0 +1,164 @@
+"""Dune dwellers. Each animal has a moving and an attentive pose cycle."""
+from math import cos, sin
+from studio import CREAM, INK, render
+
+
+def fennec(f):
+    y=35+f.bob
+    h=y-5+f.nod
+    a,b,c,d='b65339','ec8340','ffb851','ffdc80'
+    f.legs(True,(24,38),y+5,5,4,(a,c,d))
+    # A big tapered brush. The tip follows the root with a phase lag.
+    t=round(28+6*cos(f.t-.5))
+    f.poly(a,(26,y+2),(16,y-2),(10,t-5),(4,t-4),(6,t+3),(9,t+9),(16,y+7),(23,y+8))
+    f.poly(c,(24,y+3),(19,y-2),(11,t-6),(4,t-4),(11,t+7),(18,y+5))
+    f.poly(CREAM,(11,t+6),(6,t+1),(4,t-4),(9,t-5),(15,t),(13,t),(15,t+5))
+    f.poly('593047',(4,t-5),(9,t-5),(10,t-3),(8,t+2))
+    f.oval(31,y+2,13,8,b)
+    f.oval(30,y,12,6,c)
+    f.oval(32,y+5,9,4,CREAM)
+    f.line(d,2,(22,y-4),(27,y-6),(37,y-6))
+    f.legs(False,(23,38),y+5,5,4,(a,c,d),CREAM,True)
+    e=f.ear
+    f.poly(b,(45,h-6),(51+e,h-21),(54+e,h-20),(54,h-6),(50,h))
+    f.poly('ac474c',(48,h-5),(52+e,h-17),(52,h-6))
+    f.oval(44,h+1,11,10,c)
+    f.poly(c,(35,h-4),(29-e,h-19),(30-e,h-22),(35-e,h-20),(43,h-8),(42,h+1))
+    f.poly('de6460',(36,h-5),(31-e,h-19),(35-e,h-17),(41,h-7))
+    f.line('ffb992',2,(36,h-7),(34-e,h-15),(39,h-8))
+    f.poly(d,(39,h-7),(45,h-9),(49,h-8),(44,h-7),(42,h-4))
+    f.poly(CREAM,(33,h+1),(40,h+4),(44,h+5),(51,h+1),(57,h+1),(55,h+6),
+           (48,h+10),(40,h+10),(37,h+7),(32,h+5),(35,h+5))
+    f.eye(46,h)
+    f.box(54,h,4,3,INK)
+    f.line(a,1,(55,h+3),(53,h+5),(50,h+5))
+    f.line('fb8054',2,(41,h+4),(44,h+4))
+    f.box(45,h-5,3,1,CREAM)
+
+
+def jerboa(f):
+    s=round(13*f.hop)
+    y=39-s+f.breathe
+    tail=round(31-s*.53+6*sin(f.t))
+    f.line('a56156',2,(27,y+4),(19,y+7),(13,y+5),(10,tail),(6,tail-3))
+    f.line(CREAM,1,(23,y+6),(17,y+8),(12,y+5),(9,tail),(6,tail-2))
+    f.oval(6,tail-3,3,2,'623044')
+    f.dot(5,tail-4,CREAM)
+    for side in [1,-1]:
+        u=27+side*4+round(5*sin(f.t-.3)*f.hop)
+        v=51-s+round(2*f.hop)
+        f.line('cb7263',3,(31,y),(u-4,v-5),(u+4,v-1))
+        f.box(u+1,v-1,6,2,'ffd3a2' if side<0 else 'b66059')
+    f.oval(31,y,9,8,'ec8d54')
+    f.oval(34,y+1,6,7,CREAM)
+    f.oval(27,y+1,5,5,'ffba72')
+    x=38+round(2*f.hop)
+    h=y-9+f.nod
+    f.oval(x+2,h-8,4,7,'dc7955')
+    f.oval(x+2,h-8,2,5,'ffb086')
+    e=f.ear
+    f.oval(x-5-e,h-8,5,8,'ffbe75')
+    f.oval(x-5-e,h-8,3,6,'f28b85')
+    f.oval(x,h,9,8,'ffbe75')
+    f.oval(x+2,h+4,7,4,CREAM)
+    f.eye(x+2,h-1)
+    f.box(x+8,h+1,3,2,'643444')
+    f.line('a46158',1,(x+4,h+3),(x+13,h+2))
+    f.line('a46158',1,(x+4,h+4),(x+14,h+5))
+    f.oval(x-3,h+3,2,1,'fa9281')
+    f.line('fff2bc',3,(35,y-1),(40,y+2),(43+round(3*f.hop),y))
+    f.line('ca7759',1,(35,y),(40,y+3),(43+round(3*f.hop),y+1))
+
+
+def camel(f):
+    y=30+f.bob
+    h=13+f.nod
+    a,b,c,d='904334','cf6630','ea973a','ffd976'
+    f.legs(True,(16,37),y+2,6,3,(a,b,c))
+    t=round(7+3*sin(f.t))
+    f.line(b,2,(14,y-1),(10,y+2),(t,y+9))
+    f.oval(t,y+10,2,3,'6c3042')
+    f.oval(26,y,16,8,b)
+    f.oval(25,y-2,15,7,c)
+    f.poly(c,(12,y-3),(17,y-10),(20,y-16),(26,y-17),(30,y-13),
+           (32,y-8),(39,y-3))
+    f.line(d,2,(13,y-6),(17,y-10),(20,y-16),(26,y-17),(29,y-14))
+    f.poly(b,(16,y-6),(19,y-11),(21,y-12),(19,y-4))
+    f.line(d,2,(18,y+4),(29,y+6),(34,y+5))
+    f.line(b,10,(36,y+2),(43,y-2),(47,h+2))
+    f.line(c,8,(37,y),(42,y-3),(46,h+1))
+    f.line(d,2,(37,y-6),(40,y-8),(44,h+1))
+    f.legs(False,(16,37),y+3,6,3,(a,c,d),'53293b')
+    f.oval(48,h,7,6,c)
+    f.oval(54,h+3,5,4,'ffcb77')
+    f.oval(43,h-5,2,3,b)
+    f.line(d,2,(45,h-6),(50,h-6),(52,h-4))
+    f.eye(49,h-1,True)
+    f.box(56,h+1,2,1,'814338')
+    f.line(a,1,(58,h+4),(54,h+5),(52,h+4))
+    # A little woven saddle, fringe swinging just behind the stride.
+    f.poly('a03048',(16,y-5),(31,y-5),(34,y+2),(25,y+5),(16,y+2))
+    f.poly('13838b',(17,y-5),(30,y-5),(32,y+1),(25,y+3),(17,y+1))
+    for x in [20,25,30]:
+        f.poly('ffed92',(x-2,y-2),(x,y-4),(x+2,y-2),(x,y))
+        f.dot(x,y-2,'dd4a38')
+        f.line('fb4d39',2,(x,y+4),(x-f.breathe,y+6))
+
+
+def falcon(f):
+    a,b,c='423049','774148','b56545'
+    y=27+f.breathe
+    q=sin(f.t)
+    wing=round(q*(4 if f.idle else 19)) - (6 if f.idle else 0)
+    u=21+round(cos(f.t)*4)
+    # Far wing sweeps forward as the near wing folds.
+    f.poly(a,(31,y+1),(27,y-6+wing*.5),(34,y-4+wing),(44,y-4+wing),
+           (45,y-1+wing*.51),(39,y))
+    f.line(c,2,(35,y-3+wing),(43,y-3+wing),(44,y+wing*.5))
+    f.poly(b,(26,y+2),(5,y+4+f.nod),(3,y+10+f.nod),(28,y+7))
+    f.line('ffe5a0',2,(8,y+5+f.nod),(7,y+10+f.nod))
+    f.oval(32,y+1,15,7,b)
+    f.oval(36,y+4,10,5,'fff0c4')
+    f.line('f99e31',2,(36,y+9),(30,y+10))
+    f.oval(45,y-2,8,8,a)
+    f.oval(46,y,7,6,CREAM)
+    f.poly(a,(42,y-6),(51,y-6),(52,y-4),(46,y-3),(43,y+2))
+    f.poly('ffb533',(51,y-2),(56,y-2),(59,y),(57,y+4),(55,y+1),(51,y+1))
+    f.eye(48,y-3,True,'ffdd64')
+    f.poly(b,(39,y),(u+14,y+wing*.44),(u+6,y+wing),(u-12,y+wing-f.breathe*2),
+           (u-8,y+wing*.61),(23,y+4))
+    upper=1 if wing<0 else -1
+    for i in range(4):
+        v=y+wing+upper*i*3
+        f.poly(a,(u+9,v+upper*3),(u-5+i*3,v+upper*3),(u-13+i*3,v),
+               (u+4+i,v-upper))
+    f.poly(c,(37,y),(u+9,y+wing*.82),(u-2,y+wing*.86),(26,y+3))
+    for j in range(3):
+        f.line('e89957',1,(u+6+j*3,y+wing*.67),(27+j*3,y+wing*.34))
+
+
+def tortoise(f):
+    y=37+f.bob
+    h=y+1+f.nod
+    a,b,c='306551','75ac56','d1d75b'
+    f.legs(True,(18,37),y+6,4,5,(a,b,c),a)
+    f.poly(b,(17,y+2),(5,y+3),(9,y+6),(17,y+7))
+    f.oval(42,y+3,9,5,b)
+    f.oval(49,h,8,7,c)
+    f.oval(51,h+3,6,4,'ffe583')
+    f.eye(50,h-1)
+    f.line(a,1,(57,h+3),(54,h+4),(53,h+3))
+    f.dot(55,h-1,a)
+    f.legs(False,(17,37),y+6,4,6,(a,b,c),'fff294',True)
+    f.oval(27,y-1,16,12,'773943')
+    f.oval(27,y-3,15,11,'ab5531')
+    for x,v,k in [(18,-7,4),(27,-9,5),(35,-7,4),(15,0,3),(23,0,5),(32,0,4),(39,0,3)]:
+        f.poly('ed9735',(x-k,y+v),(x-2,y+v-4),(x+2,y+v-4),(x+k,y+v),
+               (x+2,y+v+3),(x-2,y+v+3))
+        f.line('ffc84e',2,(x-2,y+v-2),(x+1,y+v-2))
+    f.line('ffe282',3,(10,y+4),(18,y+6),(34,y+6),(44,y+4))
+    f.line('9d4f37',1,(12,y+6),(20,y+8),(34,y+8),(43,y+6))
+
+
+if __name__ == '__main__':
+    render(fennec,jerboa,camel,falcon,tortoise)
