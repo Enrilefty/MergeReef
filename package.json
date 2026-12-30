@@ -2,7 +2,7 @@
   "name": "mergereef",
   "version": "0.1.0",
   "private": true,
-  "description": "A pixel reef for the people behind merged pull requests",
+  "description": "Turn GitHub commit and merged PR authors into animated pixel wildlife",
   "license": "MIT",
   "repository": "github:JunAn-JuNan/MergeReef",
   "engines": { "node": ">=20" },

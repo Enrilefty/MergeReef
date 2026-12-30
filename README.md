@@ -1,41 +1,74 @@
 # MergeReef
 
-**One contributor, one fish.** A pixel aquarium for the people behind your repository.
+**Who lives in your repo?** Each author becomes a pixel animal. Choose a habitat, follow their footsteps and replay the commits that brought them here.
 
-每条鱼代表一位真实作者。优先显示已合入的 PR 作者，样本中没有合适的 PR 时，明确标记为提交作者。
+**[Make your own · 制作我的栖息地](https://junan-junan.github.io/MergeReef/)**　·　[Visit this repo · 看真实作者](https://junan-junan.github.io/MergeReef/?home=1)　·　[中文指南](docs/zh.md)
 
 <!-- mergereef:begin -->
-![MergeReef · this repository's actual author aquarium](.mergereef/reef.svg)
+[![This repository's actual authors in the sunset desert](.mergereef/reef.svg)](https://junan-junan.github.io/MergeReef/?home=1)
 <!-- mergereef:end -->
 
-## In your README · 把鱼缸放进自己的仓库
+This is MergeReef’s own author snapshot. **Click the picture** to open the interactive scene. Hover for names, click a linked animal to visit its GitHub profile, or tap the sand to call it over.
 
-With Node.js 20+ and no package installation, run inside this checkout. Replace `owner/repo` with a public GitHub repository.
+上图使用本仓真实记录。GitHub 的 README 把整幅动画当作一张图片，点击进入互动页后，悬停看名字，点击动物访问作者主页。未关联 GitHub 的作者只显示记录。
+
+## Explore the habitats · 逛逛其他场景
+
+These galleries use **fictional** contributors. Try the replay slider to watch the cast grow. The maker includes **10 habitats and 44 animals**.
+
+| [Rainforest · 雾瀑雨林](https://junan-junan.github.io/MergeReef/?theme=rainforest) | [Savanna · 金色草原](https://junan-junan.github.io/MergeReef/?theme=savanna) |
+| --- | --- |
+| [![Rainforest demo](docs/gallery/rainforest.svg)](https://junan-junan.github.io/MergeReef/?theme=rainforest) | [![Savanna demo](docs/gallery/savanna.svg)](https://junan-junan.github.io/MergeReef/?theme=savanna) |
+| [Wetland · 霞光湿地](https://junan-junan.github.io/MergeReef/?theme=wetland) | [Lagoon · 珊瑚浅湾](https://junan-junan.github.io/MergeReef/?theme=lagoon) |
+| [![Wetland demo](docs/gallery/wetland.svg)](https://junan-junan.github.io/MergeReef/?theme=wetland) | [![Lagoon demo](docs/gallery/lagoon.svg)](https://junan-junan.github.io/MergeReef/?theme=lagoon) |
+
+[Desert · 沙漠](https://junan-junan.github.io/MergeReef/?theme=desert) ／ [Ice floes · 冰海](https://junan-junan.github.io/MergeReef/?theme=arctic) ／ [Shipwreck · 沉船](https://junan-junan.github.io/MergeReef/?theme=twilight) ／ [Lotus pond · 荷塘](https://junan-junan.github.io/MergeReef/?theme=lotus) ／ [Abyss · 晶洞](https://junan-junan.github.io/MergeReef/?theme=abyss) ／ [Sunken gate · 遗迹](https://junan-junan.github.io/MergeReef/?theme=ruins)
+
+## Put one in your README
+
+1. Open the [maker](https://junan-junan.github.io/MergeReef/), enter a public GitHub URL or `owner/repo`, and choose a scene.
+2. Use **Animals** to restrict the cast or shuffle it. To pin a species to one contributor, click the author count, select their name, then choose an animal.
+3. Select **Export README**, download `reef.svg`, put it beside your README, paste the provided Markdown and commit both files. The generated viewer link opens the chosen habitat without editing controls.
+
+The picture is a **snapshot** with embedded CSS and pixel art. It works without a third-party image service. Refresh it by exporting again. On GitHub the whole image is one link. A standalone SVG in a compatible browser also supports individual links. Some readers show the still frame, including reduced-motion mode.
+
+## CLI and local use
+
+Use Node.js 20+ with no package installation. Run these commands from this checkout.
 
 ```sh
-node scripts/export.js owner/repo --theme lagoon --out out/reef.svg
+git clone https://github.com/JunAn-JuNan/MergeReef.git
+cd MergeReef
+npm run build
 ```
 
-Copy the generated SVG into your project and include `![Contributor aquarium](reef.svg)` in its README. The animation is self-contained. Re-run the command to refresh the snapshot.
+Open `out/site/index.html` in your browser. The demo and imported JSON work offline. To export from a terminal, replace `owner/repo` with a public GitHub repository.
 
-默认只取最近更新的 100 条已关闭 PR，过滤未合并记录、已删除账号和 GitHub 标记的机器人。可用 `--mode pulls` 关闭提交回退，或用 `--mode commits` 直接选择提交作者。`--pages 1..10` 控制每类数据的采样页数，每页最多 100 条。SVG 最多画 15 位作者，超出时会标出比例。
+```sh
+node scripts/export.js owner/repo --theme desert --animals fennec,camel --shuffle --out out/reef.svg
+node scripts/export.js owner/repo --mode commits --theme wetland --animals capybara --snapshot out/authors.json
+node scripts/export.js --from out/authors.json --theme rainforest --seed 143 --out out/jungle.svg
+node scripts/export.js --config reef.config.json --out out/owner.svg
+```
 
-| Mode | What swims in the reef · 数据含义 |
-| --- | --- |
-| `--mode auto` | Merged PR authors, falling back to commit authors · 合并 PR 作者优先 |
-| `--mode pulls` | Merged PR authors only · 仅已合并 PR |
-| `--mode commits` | Default branch commit authors · 默认分支提交作者 |
-| `--mode forks` | Owners of recent public forks · 公开 Fork 的所有者 |
-| `--mode stars` | Public Star count grouped into up to 15 shoals · 按公开总数分组，不读取点赞者身份 |
+Save the [owner config](reef.config.json) to reproduce a draw. An entry such as `"assign": { "octo": "fennec" }` pins an account. Use `"pool": "native"` for local species or a list of IDs to limit the selection. The seed is stable across changes to the author list. A preview never writes to a repository.
 
-## In development · 开发中
+## Where the animals come from
 
-- [x] Map merged pull requests to contributors and support commit-only repos.
-- [ ] Explore a reef offline or bring a public GitHub repository.
-- [x] Pick from 24 original animals with `--pool classic|all|polar|garden|deep|festival`. Repository owners can restrict the cast with `--animals ice,tux,orion`.
-- [x] Choose the habitat with `--theme lagoon|twilight|abyss|lotus|arctic|ruins`. Four independently painted layers give fish room to swim behind the reef.
-- [x] Bring your aquarium into a README without a third-party image server.
+- **Auto** requests recently updated closed PRs, keeps only merges with an author, and falls back to commit authors if that sample is empty. Use `--mode pulls` or `--mode commits` to force one source.
+- **One animal per author** per mode. The default sample is one page of up to 100 records. Use `--pages 1` through `--pages 10`. Bots are excluded by default. An unlinked Git author stays separate from a GitHub login.
+- **The roster** lists the sampled authors. The viewer paginates crowded scenes. The SVG shows at most 15 authors. A PR’s number fixes its keepsake slot in the collection, even when later merges arrive.
+- **Privacy**. The public loader contacts GitHub directly, without a token. Imported files remain in the browser. Review exports before publishing. Keep private data and personal tokens out of shared links.
+- **Hosting**. A shared public view can load a newer sample than the SVG. To publish an offline snapshot and a complete merged-PR archive for your project, see [Pages instructions](docs/PUBLISH.md).
 
-Original artwork and code are welcome. Please keep examples free of private data.
+## Artwork and development
 
-[MIT License](LICENSE)
+[Animal IDs and owner options](docs/zh.md#物种编号) · [Art sources](art/) · [Contribution guide](CONTRIBUTING.md)
+
+```sh
+npm test
+npm run build
+node scripts/gallery.js --check
+```
+
+The optional visual checks in `test/browser.py` and `test/image.py` use Python, Pillow and Playwright with Chromium. [MIT](LICENSE) applies to the code and original artwork.
