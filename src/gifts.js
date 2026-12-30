@@ -5,6 +5,24 @@
 })(globalThis,()=>{
   'use strict';
   const pixel = {
+    bloom:['43223f ff436c ff9693 fff599 66d951',[
+      '....1111....','.1111431111.','143124421341','132322223231','.1223443221.','..12344321..',
+      '.1322332231.','.1432122341.','..11151111..','..1555151...','...11511....','.....11.....']],
+    fruit:['55222a ff7735 ffbd4d fffdb3 83c456',[
+      '...11.1111..','...1515551..','....15111...','..11121111..','.1433222221.','143332222221',
+      '143322222221','133322222221','132222222221','.1222222221.','..12222221..','...111111...']],
+    sprout:['163947 058758 79d346 f9ff90 39b36d',[
+      '.........11.','.....111131.','...11443331.','..143332531.','.1433352511.','.133351251..',
+      '.133512251..','.13512221...','..152221....','..15111.....','.151........','.11.........']],
+    plume:['27304b 335fc0 56ddf5 fffff5 ffc84a',[
+      '.......1111.','.....113341.','.....133421.','...13334321.','....3343221.','..154432221.',
+      '..15432111..','..1532221...','..15221.....','..1511......','.151........','.11.........']],
+    gem:['281a4b 9b64ff ff7ed4 fffdbc 7633c1',[
+      '.....11.....','....1431....','...143321...','..14333221..','.1443332221.','144433322221',
+      '.1553322251.','..15532251..','...155251...','....1551....','.....11.....']],
+    lantern:['322640 b55736 ffa633 fff7b7 944281',[
+      '....1111....','...12..21...','...121121...','..11333311..','.1222222221.','..13333331..',
+      '..13444431..','..13444431..','..13444431..','..13333331..','.1222222221.','..11111111..']],
     shell: ['331a49 ff827f ffb69c fff5c1 ce4772',[
       '....1111....','..11433411..','.1434224341.','143243342341','134234432431',
       '123243342321','152324423251','.1523223251.','..11522511..','...134431...','...111111...']],
@@ -25,9 +43,30 @@
       '133333333331','132234432231','132231132231','132233332231','133333333331','111111111111']]
   };
 
-  function pixels(key, paint) {
-    const [palette, rows] = pixel[key];
+  const field=['bloom','fruit','sprout','plume','gem','lantern'];
+  const water=['shell','pearl','coral','starfish','crystal','chest'];
+  const names={
+    desert:[['仙人掌花','Cactus flower'],['仙人掌果','Prickly pear'],['龙舌兰','Agave'],
+      ['猎隼翎','Falcon feather'],['日长石','Sunstone'],['驼队提灯','Caravan lantern']],
+    savanna:[['金合欢花','Acacia flower'],['猴面包果','Baobab fruit'],['象草','Elephant grass'],
+      ['彩羽','Roller feather'],['虎眼石','Tiger’s eye'],['营地灯','Camp lantern']],
+    rainforest:[['朱槿','Hibiscus'],['红毛丹','Rambutan'],['蕨叶','Fern'],
+      ['金刚鹦鹉羽','Macaw feather'],['祖母绿','Emerald'],['萤火灯','Firefly lantern']],
+    wetland:[['睡莲','Water lily'],['莲子','Lotus seed'],['柳叶','Willow leaf'],
+      ['白鹭羽','Egret feather'],['月光石','Moonstone'],['河灯','Floating lantern']]
+  };
+  const palettes={
+    desert:['e42a83 ff7da3','dc3057 fc7659','208988 8bd280','8c4339 da8c59','e34c35 ffa644','b74224 ff993c'],
+    rainforest:['ff321f ff894d','bb115a f75059','079668 6edd4a','d6324a ffac33','00a57f 77ffda','366c22 bbff31'],
+    savanna:['ffac11 ffde39','ac5a25 e3b03a','978721 e6c932','7068dc 22dbef','c3602d ffda6c','ab442a ff9b23'],
+    wetland:['ee618e ffb3cb','75a850 a6d469','4d956a a1d760','9fbdec d9fdfc','3878e2 96efff','c64c69 ff884a']
+  };
+  function pixels(key, paint,theme) {
+    const i=water.indexOf(key);
+    const land=Object.hasOwn(palettes,theme)&&i>=0;
+    const [palette, rows] = pixel[land?field[i]:key];
     const colors=palette.split(' ');
+    if(land)colors.splice(1,2,...palettes[theme][i].split(' '));
     for(let y=0;y<rows.length;y++) {
       for(let x=0;x<rows[y].length;x++){
         const k=rows[y][x];
@@ -36,10 +75,11 @@
     }
   }
 
-  function svg(key) {
+  function svg(key,theme) {
     const groups=new Map();
-    pixels(key,(x,y,c)=>groups.set(c,(groups.get(c)||'')+'M'+x+' '+y+'h1v1h-1Z'));
+    pixels(key,(x,y,c)=>groups.set(c,(groups.get(c)||'')+'M'+x+' '+y+'h1v1h-1Z'),theme);
     return [...groups].map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('');
   }
-  return {pixels,svg};
+  const label=(key,theme)=>names[theme]?.[water.indexOf(key)];
+  return {pixels,svg,label};
 });

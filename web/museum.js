@@ -15,13 +15,18 @@ window.ReefMuseum = function createMuseum(ui) {
   let sample=null, items=[], selected=0, playing=false, timer=0, pins=[], buttons={}, startTime=-1;
   let lastData=null, lastBots=false, mode='pulls', firstSeen=new Map();
   const sprites={};
+  let currentTheme,highlight=false;
 
-  for(const key of history.GIFTS) {
-    const buffer=document.createElement('canvas');
-    buffer.width=buffer.height=12;
-    const ctx=buffer.getContext('2d');
-    gifts.pixels(key,(x,y,ink)=>{ctx.fillStyle=ink;ctx.fillRect(x,y,1,1);});
-    sprites[key]=buffer;
+  function paints() {
+    if(currentTheme===state.theme)return;
+    currentTheme=state.theme;
+    for(const key of history.GIFTS) {
+      const buffer=document.createElement('canvas');
+      buffer.width=buffer.height=12;
+      const ctx=buffer.getContext('2d');
+      gifts.pixels(key,(x,y,ink)=>{ctx.fillStyle=ink;ctx.fillRect(x,y,1,1);},state.theme);
+      sprites[key]=buffer;
+    }
   }
 
   function glyph(key) {
@@ -29,10 +34,10 @@ window.ReefMuseum = function createMuseum(ui) {
     node.setAttribute('viewBox','0 0 12 12');
     node.setAttribute('class','pixel');
     node.setAttribute('aria-hidden','true');
-    node.innerHTML=gifts.svg(key);
+    node.innerHTML=gifts.svg(key,state.theme);
     return node;
   }
-  function label(id) {return t(...names[id]);}
+  function label(id) {return t(...(gifts.label(id,state.theme)||names[id]));}
   function ref(row) {return row.number?'#'+row.number:row.sha?.slice(0,7)||row.fork;}
   function date(row) {return new Date(row.at).toISOString().slice(0,10);}
   function url(row,repo) {
@@ -91,6 +96,7 @@ window.ReefMuseum = function createMuseum(ui) {
     buttons.record.setAttribute('aria-label',buttons.who.textContent);
     buttons.record.onclick=()=>{stop();show(row);};
     startTime=tank.scene.time;
+    highlight=fromInput||playing;
     if(fromInput || playing)spotlight(row);
     for(const f of tank.scene.fish){
       const first=firstSeen.get((f.person.local?'git:':'')+f.person.author.toLowerCase());
@@ -101,6 +107,7 @@ window.ReefMuseum = function createMuseum(ui) {
   }
 
   function refresh() {
+    paints();
     if(lastData!==state.data || state.bots!==lastBots) {
       stop();
       lastData=state.data;
@@ -170,8 +177,23 @@ window.ReefMuseum = function createMuseum(ui) {
   function paint(ctx,w,h,time) {
     pins=[];
     if(mode==='stars'){paintStars(ctx,w,h,time);return;}
-    if(tank.wild)return;
     if(!items.length)return;
+    if(tank.wild) {
+      const age=time-startTime;
+      if(!highlight || age>=2.2)return;
+      const row=items[selected];
+      const f=tank.scene.fish.find(a=>a.person===tank.focus);
+      if(!f)return;
+      const z=Math.max(2,Math.min(w/250,4));
+      const x=Math.round(f.x),y=Math.round(Math.max(26,f.base-f.item.height*f.size*(f.air?.5:1)-age*18-23));
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,(2.2-age)*2);
+      ctx.shadowColor='#fff598';ctx.shadowBlur=14;
+      ctx.drawImage(sprites[row.gift],x-6*z,y-6*z,12*z,12*z);
+      ctx.restore();
+      pins.push({x,y,rad:Math.max(17,z*7),row});
+      return;
+    }
     const small=w<1.55*h;
     const max=small?4:6;
     const list=items.slice(Math.max(0,selected-max+1),selected+1);
