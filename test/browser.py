@@ -111,6 +111,8 @@ def run(browser, folder, width, lang):
         page.wait_for_selector(f'[data-mode="{mode}"][aria-pressed="true"]')
         assert str(count) in page.text_content('#stats')
     page.click('#export')
+    snippet=page.input_value('textarea.code')
+    assert 'repo=example%2Fclams' in snippet and 'mode=commits' in snippet and 'pool=polar' in snippet
     for name in ['reef.svg','reef.json','reef.config.json']:
         with page.expect_download() as download:
             page.get_by_role('button',name=name,exact=True).click()
@@ -137,6 +139,10 @@ def run(browser, folder, width, lang):
     page.click('#load')
     page.wait_for_function("document.getElementById('repoLabel').textContent==='empty/reef'")
     assert page.locator('[data-mode="commits"]').get_attribute('aria-pressed')=='true'
+    page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=stars&theme=ruins&pool=ice,tux')
+    page.wait_for_function("document.getElementById('stats').textContent.includes('829')")
+    assert page.locator('[data-scene="ruins"]').get_attribute('aria-pressed')=='true'
+    assert page.text_content('#animalCount')=='2'
     assert not errors, errors
     print(width,lang,'OK')
     page.close()

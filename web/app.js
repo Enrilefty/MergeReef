@@ -175,6 +175,7 @@
       cancel();
       $('repo').value=result.data.repo;
       setData(result.data,'public',result);
+      return true;
     } catch (err) {
       if(job!==request)return;
       cancel();
@@ -393,12 +394,18 @@
     const code=el('textarea','code');
     code.readOnly=true;
     code.setAttribute('aria-label','Markdown');
-    code.value='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const caption='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const interactive=shareURL();
+    code.value=interactive?'['+caption+']('+interactive+')':caption;
     const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
     const actions=el('div','actions');
     actions.append(button('reef.svg',()=>download('reef.svg',
       card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,demo:state.source==='demo'}),
       'image/svg+xml'),'primary','download'),copyButton);
+    if(interactive) {
+      const share=button(tr('share'),()=>copyValue(interactive,share),'pale','share');
+      actions.append(share);
+    }
     add(p(tr('exportHelp')),code,actions,el('h3','',tr('snapshot')),p(tr('snapHelp')),
       button('reef.json',()=>download('reef.json',JSON.stringify(data,null,2)+'\n','application/json'),'pale','download'));
     if(state.source==='public'){
@@ -409,6 +416,41 @@
         JSON.stringify(preset,null,2)+'\n','application/json'),'pale','download'));
       add(row);
     } else add(p(tr('configOnly')));
+  }
+
+  // Keep share links small. Local files, arbitrary author names and raw titles
+  // never enter the URL. Only a validated public slug can cause a request.
+  function shareURL() {
+    if(state.source==='file')return null;
+    const base=new URL('https://junan-junan.github.io/MergeReef/');
+    if(location.protocol==='https:' && !location.search.includes('preview=')) {
+      base.host=location.host;
+      base.pathname=location.pathname;
+    }
+    if(state.source==='public')base.searchParams.set('repo',state.data.repo);
+    base.searchParams.set('mode',core.kind(state.data));
+    base.searchParams.set('theme',state.theme);
+    base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
+    if(state.bots)base.searchParams.set('bots','1');
+    return base.href;
+  }
+
+  async function start() {
+    const query=new URLSearchParams(location.search);
+    const theme=query.get('theme');
+    const mode=query.get('mode')||'auto';
+    const animals=query.get('pool');
+    if(card.THEMES.includes(theme))state.theme=theme;
+    if(animals && animals.length<1200) {
+      const ids=Object.hasOwn(species.POOLS,animals)||animals==='all'?animals:animals.split(',');
+      try {species.pool(assets.animals,ids);state.pool=ids;} catch { /* use the safe preset */ }
+    }
+    state.bots=query.get('bots')==='1';
+    state.people=core.school(state.data);
+    language();
+    if(!ReefConfig.MODES.includes(mode))return;
+    if(query.has('repo'))await load(query.get('repo'),mode);
+    else if(mode!=='auto')localDemo(mode);
   }
 
   function zoom(){
@@ -464,6 +506,5 @@
   const postcard=(...args)=>ReefPostcard({tank,state,download,assets},...args);
   museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,
     stage,roster,pause,postcard });
-  state.people=core.school(state.data);
-  language();
+  start();
 })();
