@@ -1,9 +1,9 @@
 /* Self-contained SVG for GitHub's image sandbox: no scripts, fonts or network. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./core.js'), require('./species.js'));
-  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies);
-})(globalThis, (core, species) => {
+    module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'));
+  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses);
+})(globalThis, (core, species, poses) => {
   'use strict';
   const THEMES = ['lagoon', 'twilight', 'abyss', 'lotus', 'arctic', 'ruins'];
   const PLANES = ['water','middle','near','edge'];
@@ -14,12 +14,21 @@
       .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
   }
 
-  function sprite(item) {
+  function pathsFor(runs) {
     const paths = new Map();
-    for (const [x, y, w, ink] of species.runs(species.validate(item))) {
+    for (const [x, y, w, ink] of runs) {
       paths.set(ink, (paths.get(ink) || '') + 'M' + x + ' ' + y + 'h' + w + 'v1h-' + w + 'Z');
     }
     return [...paths].map(([ink, path]) => '<path fill="' + ink + '" d="' + path + '"/>').join('');
+  }
+
+  function sprite(item) {
+    return pathsFor(species.runs(species.validate(item)));
+  }
+
+  function swimmer(item) {
+    return poses.parts(item).map(([part,runs]) =>
+      '<g class="part-' + part + '">' + pathsFor(runs) + '</g>').join('');
   }
 
   function nameTag(person, scale) {
@@ -40,12 +49,12 @@
     let left = n;
     for (let row = 0; row < rows; row++) {
       const count = Math.ceil(left / (rows - row));
-      const y = rows === 1 ? 197 : rows === 2 ? 134 + row * 119 : 100 + row * 88;
+      const y = rows === 1 ? 191 : rows === 2 ? 145 + row * 115 : 106 + row * 89;
       const range = count === 1 ? 550 : 820;
       for (let col = 0; col < count; col++) {
         const x = 480 - range / 2 + (col + .5) * range / count;
-        const travel = (count === 1 ? 308 : count === 2 ? 123 : count === 3 ? 78 : count === 4 ? 51 : 34);
-        slots.push({ x: Math.round(x), y, travel });
+        const travel = (count === 1 ? 368 : count === 2 ? 133 : count === 3 ? 83 : count === 4 ? 60 : 42);
+        slots.push({ x: Math.round(x), y:y+(count>1 ? (col+row*2)%3*10-10 : 0), travel });
       }
       left -= count;
     }
@@ -68,6 +77,7 @@
     const title = data.repo + ' · ' + caption + ' · MergeReef';
     const style = [
       'text{font-family:ui-monospace,Consolas,monospace;font-weight:bold}',
+      poses.style(),
       '.bob{animation:bob 4s ease-in-out infinite}',
       '.flip{animation:turn linear infinite}',
       '.bubble{animation:rise 8s linear infinite}',
@@ -77,8 +87,12 @@
       '.edge{animation:surge 6s ease-in-out infinite alternate}',
       '@keyframes swell{0%{transform:translateX(-3px)}100%{transform:translateX(3px)}}',
       '@keyframes surge{0%{transform:translateX(-7px)}100%{transform:translateX(7px)}}',
-      '@keyframes turn{0%,24.9%,75.1%,100%{transform:scaleX(1)}25.1%,74.9%{transform:scaleX(-1)}}',
-      '@keyframes bob{0%,100%{transform:translateY(-6px)}50%{transform:translateY(6px)}}',
+      '@keyframes turn{0%,23%,77%,100%{transform:scaleX(1)}24.5%{transform:scaleX(.65);animation-timing-function:step-end}25%,74.5%{transform:scaleX(-.65);animation-timing-function:step-end}27%,73%{transform:scaleX(-1)}75%{transform:scaleX(.65)}}',
+      '@keyframes bob{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}',
+      '@keyframes pulse{0%,100%{transform:translateY(5px) rotate(1deg)}32%{transform:translateY(-8px) rotate(-4deg)}65%{transform:translateY(-6px) rotate(3deg)}}',
+      '@keyframes glide{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-5deg)}}',
+      '@keyframes dart{0%,100%{transform:rotate(-2deg)}22%{transform:rotate(3deg) translateX(5px)}58%{transform:rotate(-4deg) translateY(-2px)}}',
+      '@keyframes scuttle{0%,100%{transform:translate(2px,-4px) rotate(4deg)}24%{transform:translate(-6px,4px) rotate(-5deg)}65%{transform:translate(0,1px)}}',
       '@keyframes rise{0%{opacity:0;transform:translate(0,35px)}15%,75%{opacity:.7}100%{opacity:0;transform:translate(9px,-185px)}}',
       '@keyframes twinkle{0%,100%{opacity:.08}50%{opacity:1}}',
       '@media(prefers-reduced-motion:reduce){*{animation:none!important}}'
@@ -86,19 +100,29 @@
     const defs = new Map();
     const fish = shown.map((person, i) => {
       const { x, y, travel } = slots[i];
-      const scale = shown.length === 1 ? 7 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
+      const solo = shown.length === 1;
+      const scale = solo ? 7.2 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
       const item = species.pick(available, person.author, data.repo);
-      if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + sprite(item) + '</g>');
-      const duration = Math.round(9 + travel / 12) + (person.seed % 3);
-      const delay = shown.length === 1 ? 0 : -(person.seed % 91) / 100 * duration;
-      style.push(`@keyframes swim${i}{0%,100%{transform:translateX(0)}25%{transform:translateX(${travel}px)}75%{transform:translateX(-${travel}px)}}`);
+      if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + swimmer(item) + '</g>');
+      const gait = poses.gait(item.id);
+      const cycle = {dart:1.8,glide:3.5,pulse:1.87,scuttle:2.4}[gait];
+      const duration = Math.round(7+travel/28) + (person.seed % 5) + Number(gait==='pulse')*2;
+      const delay = solo ? 0 : -Math.round((person.seed % 91) / 100 * duration*100)/100;
+      const dive = solo ? 69 : shown.length<=4 ? 22 : 12;
+      const turns = [[0,0,0,1],[9,.46,-.46,1],[17,.82,.1,.94],[22,.97,.84,.87],
+        [25,1,1,.84],[30,.926,.5,.82],[37,.63,-.1,.82],[49,.07,-.42,.85],
+        [60,-.49,.31,.94],[70,-.94,.97,1],[75,-1,.7,1.02],[80,-.95,.08,1.03],
+        [88,-.64,-.43,1.01],[94,-.29,-.28,1],[100,0,0,1]];
+      const timeline = turns.map(([p,dx,dy,s]) => p+'%{transform:translate('+
+        Math.round(dx*travel)+'px,'+Math.round(dy*dive)+'px) scale('+s+')}').join('');
+      style.push('@keyframes swim'+i+'{'+timeline+'}');
       const tag = shown.length <= 5 && options.labels !== false ? nameTag(person, scale) : '';
       return `<g transform="translate(${x} ${y})"><title>${esc(person.author)} · ${esc(item.name.en)}</title>
         <g style="animation:swim${i} ${duration}s linear ${delay}s infinite">
           <g class="bob" style="animation-delay:-${i % 4}s">${tag}
-            <g class="flip" style="animation-duration:${duration}s;animation-delay:${delay}s">
+            <g class="flip" style="animation-duration:${duration}s;animation-delay:${delay}s"><g style="animation:${gait} ${cycle}s ease-in-out ${-i*.33}s infinite">
               <use xlink:href="#s-${item.id}" transform="scale(${scale}) translate(-10 -7)" shape-rendering="crispEdges"/>
-            </g>
+            </g></g>
           </g>
         </g>
       </g>`;
