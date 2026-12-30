@@ -1,0 +1,82 @@
+/* The owner chooses an ecosystem, then an optional subset of its residents.
+ * A numeric seed lets a lucky draw travel with the README and the live view. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./core.js'),require('./species.js'));
+  } else root.ReefHabitats = factory(root.ReefCore,root.ReefSpecies);
+})(globalThis, (core,species) => {
+  'use strict';
+  const WATER = { lagoon:'classic', twilight:'festival', abyss:'deep',
+    lotus:'garden', arctic:'polar', ruins:'garden' };
+  // Distance per animation cycle (sprite pixels), cycle seconds, visual scale,
+  // vertical anchor and visual height. Wing beats and strides are independent.
+  const animal = (id,zh,en,gait,stride,cycle,scale,anchor=52,height=46) =>
+    ({ id,name:{zh,en},gait,stride,cycle,scale,anchor,height });
+  const LAND = {
+    desert: [
+      animal('fennec','耳廓狐','Fennec fox','walk',20,.79,1,52,46),
+      animal('camel','单峰驼','Dromedary','walk',24,1.23,1.19),
+      animal('jerboa','跳鼠','Jerboa','hop',32,1.13,.74),
+      animal('falcon','猎隼','Falcon','fly',30,.76,.90,28,46),
+      animal('tortoise','沙漠陆龟','Desert tortoise','walk',16,1.65,.74,52,32)
+    ],
+    rainforest: [
+      animal('jaguar','美洲豹','Jaguar','walk',20,.88,1.1,52,39),
+      animal('treefrog','红眼树蛙','Red-eyed tree frog','hop',34,1.32,.66),
+      animal('toucan','巨嘴鸟','Toucan','fly',26,.79,.91,28,45),
+      animal('macaw','绯红金刚鹦鹉','Scarlet macaw','fly',29,.66,1,28,46),
+      animal('morpho','蓝闪蝶','Blue morpho','flutter',14,.59,.64,28,44)
+    ],
+    savanna: [
+      animal('giraffe','长颈鹿','Giraffe','walk',20,1.03,1.26,52,50),
+      animal('elephant','非洲象','African elephant','walk',16,1.14,1.27,52,40),
+      animal('lion','狮子','Lion','walk',20,.86,1,52,42),
+      animal('zebra','斑马','Zebra','walk',24,.9,1.08,52,46),
+      animal('roller','紫胸佛法僧','Lilac-breasted roller','fly',25,.62,.78,28,46)
+    ],
+    wetland: [
+      animal('capybara','水豚','Capybara','paddle',22,1.43,1.04,43,42),
+      animal('otter','水獭','Otter','paddle',27,.93,.93,43,33),
+      animal('mallard','绿头鸭','Mallard','paddle',22,1.12,.93,43,39),
+      animal('egret','白鹭','Egret','fly',36,1.17,1.07,28,45),
+      animal('dragonfly','红蜻蜓','Red dragonfly','flutter',11,.38,.59,28,45)
+    ]
+  };
+  const THEMES = [...Object.keys(WATER),...Object.keys(LAND)];
+  const wild = theme => Object.hasOwn(LAND,theme);
+  const bad = id => { throw new core.ReefError('badPool',id); };
+
+  function pool(fish,theme='lagoon',choice='native') {
+    if (!THEMES.includes(theme)) throw new core.ReefError('badConfig','theme');
+    if (!wild(theme)) return species.pool(fish,choice==='native' ? WATER[theme] : choice);
+    const local = LAND[theme];
+    if (choice==='native' || choice==='all') return local;
+    if (!Array.isArray(choice) || !choice.length || choice.length>local.length ||
+        new Set(choice).size!==choice.length) bad();
+    return choice.map(id=>local.find(a=>a.id===id)||bad(id));
+  }
+
+  function check(options,available) {
+    const {seed=0,assign={}}=options;
+    const fail = field => { throw new core.ReefError('badConfig',field); };
+    if (!Number.isSafeInteger(seed) || seed<0 || seed>0xffffffff) fail('seed');
+    if (!assign || typeof assign!=='object' || Array.isArray(assign)) fail('assign');
+    const names=new Set();
+    for (const [login,id] of Object.entries(assign)) {
+      if (!/^[a-z\d][a-z\d-]{0,38}$/i.test(login) || names.has(login.toLowerCase()) ||
+          !available.some(item=>item.id===id)) fail('assign');
+      names.add(login.toLowerCase());
+    }
+  }
+
+  function pick(available,who,repo,options={}) {
+    const {seed=0,assign={}}=options;
+    if (!who.local && !who.star) {
+      const match=Object.keys(assign).find(login=>login.toLowerCase()===who.author.toLowerCase());
+      if (match) return available.find(item=>item.id===assign[match])||bad(assign[match]);
+    }
+    return species.pick(available,who.author,seed ? repo+'#'+seed : repo);
+  }
+
+  return { WATER, LAND, THEMES, wild, pool, check, pick };
+});

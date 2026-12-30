@@ -1,0 +1,47 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const hab=require('../src/habitats.js');
+const fish=require('../scripts/catalog.js')();
+
+test('each land habitat has five original two-row, sixteen-frame atlases',()=>{
+  const names=new Set(fish.map(a=>a.id));
+  assert.equal(hab.THEMES.length,10);
+  for(const theme of Object.keys(hab.LAND)){
+    const animals=hab.pool(fish,theme);
+    assert.equal(animals.length,5);
+    for (const a of animals) {
+      assert.ok(!names.has(a.id));
+      names.add(a.id);
+      const png=fs.readFileSync(path.join(__dirname,'../art/wildlife',a.id+'.png'));
+      assert.equal(png.readUInt32BE(16),64*16);
+      assert.equal(png.readUInt32BE(20),56*2);
+      assert.ok(png.includes('tRNS') && png.length<12000);
+    }
+  }
+  assert.equal(names.size,44);
+});
+
+test('selections stay in their habitat and random draws can be reproduced',()=>{
+  for (const theme of hab.THEMES) {
+    const animals=hab.pool(fish,theme);
+    const who={author:'Kai'};
+    const ids=Array.from({length:100},(_,seed)=>hab.pick(animals,who,'o/r',{seed}).id);
+    assert.ok(new Set(ids).size>2);
+    const id=animals[1].id;
+    const fixed={assign:{kai:id},seed:80};
+    hab.check(fixed,animals);
+    assert.equal(hab.pick(animals,who,'o/r',fixed).id,id);
+    assert.equal(hab.pick(animals,{...who,local:true},'o/r',fixed).id,ids[80]);
+    assert.equal(hab.pick(hab.pool(fish,theme,[id]),who,'o/r').id,id);
+  }
+  for (const wrong of [[],['koi'],['fennec','fennec'],['camel','egret'],'classic','__proto__']) {
+    assert.throws(()=>hab.pool(fish,'desert',wrong));
+  }
+  for(const wrong of [{seed:3.1},{seed:2**32},{assign:[]},{assign:{a:'lion'}},
+    {assign:{a:'fennec',A:'camel'}},{assign:{'@user':'camel'}}]) {
+    assert.throws(()=>hab.check(wrong,hab.pool(fish,'desert')));
+  }
+});
