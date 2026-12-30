@@ -18,6 +18,7 @@ window.ReefText = {
   hint:['悬停看名字，点击访问作者主页。点空白处投喂。','Hover for names, click for profiles, tap the water to feed.'],
   wildHint:['悬停看名字，点动物访问主页，点空地唤它过来。','Hover for names, click for profiles or tap a spot to call an animal.'],
   demoHint:['悬停看名字，点动物看记录，点空处吸引它。','Hover for names. Tap an animal for sample records or tap nearby to attract it.'],
+  reefKeys:['使用左右方向键选择当前页的动物，按回车键打开。','Use Left and Right to choose an animal on this page. Press Enter to open it.'],
   still:['已暂停，悬停看作者','Paused · hover to see the author'],
   demoNote:['示例中的作者和记录均为虚构。','Fictional authors and activity for the demo.'],
   offlineNote:['离线快照。未向 GitHub 发送请求。','Offline snapshot. No request was sent to GitHub.'],

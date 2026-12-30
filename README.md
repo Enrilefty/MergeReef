@@ -53,6 +53,14 @@ node scripts/export.js --config reef.config.json --out out/owner.svg
 
 Save the [owner config](reef.config.json) to reproduce a draw. An entry such as `"assign": { "octo": "fennec" }` pins an account. Use `"pool": "native"` for local species or a list of IDs to limit the selection. The seed is stable across changes to the author list. A preview never writes to a repository.
 
+## Keyboard walkthrough · 键盘操作
+
+Run `npm run build` and open `out/site/index.html`. Tab past the enlarge button into the reef. Look for the inset outline and the selected animal's name. Press Right and Left to cycle through the visible animals on this page. Enter works like a click. In the demo it opens the author's records. Press Escape to return to the same animal. Linked authors open their GitHub profile.
+
+Try moving the replay slider to the start and tabbing back to the reef. Only animals already present can be selected. The roster remains available from the author count.
+
+用 Tab 键从放大按钮移到栖息地，用左右方向键选择当前页可见的动物。按回车键打开示例记录或作者主页，按 Esc 键关闭记录并返回原来的动物。拖动回放进度条后，只能选中已经出现的动物。点击作者人数仍可打开名册。
+
 ## Where the animals come from
 
 - **Auto** requests recently updated closed PRs, keeps only merges with an author, and falls back to commit authors if that sample is empty. Use `--mode pulls` or `--mode commits` to force one source.

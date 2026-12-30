@@ -112,7 +112,7 @@
     repage(wasSmall) {
       const before=limit(wasSmall), after=limit();
       if(before===after || state.people.length<=Math.min(before,after))return false;
-      const focused=state.people.indexOf(tank.focus);
+      const focused=state.people.indexOf(tank.navigating && tank.selected ? tank.selected : tank.focus);
       state.page=Math.floor((focused>=0 ? focused : state.page*before)/after);
       stage(true);
       museum?.syncVisibility();
@@ -148,7 +148,7 @@
     $('source').textContent=tr(meta.published?'captured':{demo:'sample',file:'localData',public:'live'}[source]);
     $('repoLabel').textContent=data.repo;
     $('repoLabel').title=data.repo;
-    $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('contributors'));
+    $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('profiles'));
     $('note').textContent = [
       meta.published?tr('capturedNote')+(data.commits[0]?.committedAt.slice(0,10)||''):'',
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
