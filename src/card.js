@@ -35,9 +35,9 @@
     }).join('');
   }
 
-  function nameTag(person, scale) {
+  function nameTag(person, scale,margin) {
     const label = (person.local || person.star ? '' : '@') + person.author;
-    const size = Math.min(17,Math.floor(290/label.length));
+    const size = Math.min(17,Math.floor(2*(margin-8)/(.65*label.length)));
     return `<text class="nickname" y="${-7 * scale - 10}" font-size="${size}" text-anchor="middle">${esc(label)}</text>`;
   }
 
@@ -130,12 +130,12 @@
     const fish = shown.map((person, i) => {
       if (wild) {
         const f=slots[i];
-        const tag=nameTag(person,f.item.height*f.size*(f.air?.5:1)/7);
+        const tag=nameTag(person,f.item.height*f.size*(f.air?.5:1)/7,Math.min(f.cx,960-f.cx)-f.dx);
         return resident(person,options.demo,atlas.svg(f,i,options.atlases,defs,style,tag));
       }
       const { x, y, travel } = slots[i];
       const solo = shown.length === 1;
-      const scale = solo ? 7.2 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
+      const scale = solo ? 7.2 : shown.length === 2 ? 5.8 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
       const item = habitats.pick(available, person, data.repo,options);
       if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + swimmer(item,used) + '</g>');
       const gait = poses.gait(item.id);
@@ -165,7 +165,7 @@
           Math.round(dy*dive)+'px) scale('+s+')}';
       }).join('');
       style.push('@keyframes swim'+i+'{'+timeline+'}');
-      const tag = nameTag(person, scale);
+      const tag = nameTag(person, scale,Math.min(x,960-x)-travel);
       return resident(person, options.demo, `<g transform="translate(${x} ${y})">
         <g style="animation:swim${i} ${duration}s linear ${delay}s infinite">
           <g class="bob" style="animation-delay:-${i % 4}s">${tag}

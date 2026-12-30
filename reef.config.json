@@ -1,9 +1,9 @@
 {
   "repo": "JunAn-JuNan/MergeReef",
   "mode": "auto",
-  "theme": "lagoon",
-  "pool": "classic",
+  "theme": "desert",
+  "pool": "native",
+  "assign": { "JunAn-JuNan": "fennec" },
   "pages": 1,
-  "labels": true,
   "bots": false
 }

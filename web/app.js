@@ -31,8 +31,8 @@
   };
   const state = {
     lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',
-    source:'demo', data:assets.demo, meta:{}, theme:assets.owner.theme, pool:assets.owner.pool,
-    bots:false, pages:1, page:0, people:[], seed:0, assign:{}, view:false
+    source:'demo', data:assets.demo, meta:{}, theme:'rainforest', pool:'native',
+    bots:false, pages:1, page:0, people:[], seed:143, assign:{}, view:false
   };
   const tr = key => copy[key]?.[state.lang==='zh'?0:1] ?? key;
   const fmt = n => n.toLocaleString(state.lang==='zh'?'zh-CN':'en-US');
@@ -205,10 +205,7 @@
       if(job!==request)return;
       cancel();
       $('repo').value=result.data.repo;
-      const preset=result.data.repo.toLowerCase()===assets.owner.repo.toLowerCase() &&
-        state.theme===assets.owner.theme && JSON.stringify(state.pool)===JSON.stringify(assets.owner.pool);
-      const pins=assign??(preset && state.source!=='public'?assets.owner.assign:undefined);
-      setData(result.data,'public',{...result,assign:pins});
+      setData(result.data,'public',{...result,assign});
       return true;
     } catch (err) {
       if(job!==request)return;
@@ -222,6 +219,21 @@
     cancel();
     $('repo').value='';
     setData(fake(mode),'demo');
+  }
+
+  async function openOwner() {
+    cancel();
+    const {repo,theme,pool,mode,seed,assign,pages,bots}=assets.owner;
+    Object.assign(state,{theme,pool,seed,assign:{...assign},pages,bots,page:0});
+    const data=assets.published.find(item=>item.repo===repo);
+    const commits=mode==='commits' || (mode==='auto' && assets.archive &&
+      !assets.archive.rows.some(row=>row[2] && (!row[3]||bots)));
+    if(data && commits && pages===1) {
+      $('repo').value=repo;
+      setData(data,'public',{published:true,assign:{...assign},fallback:mode==='auto'});
+      return;
+    }
+    await load(repo,mode,{...assign});
   }
 
   function controls() {
@@ -539,9 +551,16 @@
     const theme=query.get('theme');
     const mode=query.get('mode')||'auto';
     const animals=query.get('pool');
-    state.view=query.get('view')==='1';
+    state.view=query.get('view')==='1'||query.get('home')==='1';
     document.body.classList.toggle('view',state.view);
     $('make').href=location.pathname;
+    if(query.get('home')==='1'){
+      state.data=core.snapshot(assets.owner.repo,[]);
+      state.source='public';
+      state.meta={scanned:0};
+      language();
+      return openOwner();
+    }
     if(card.THEMES.includes(theme))resetCast(theme);
     const seed=Number(query.get('seed'));
     if(query.has('seed') && Number.isInteger(seed) && seed>=0 && seed<=0xffffffff)state.seed=seed;
@@ -590,7 +609,7 @@
   $('brand').onclick=e=>{if(!state.view){e.preventDefault();localDemo();}};
   $('repoForm').onsubmit=e=>{e.preventDefault();load($('repo').value);};
   $('lang').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';language();};
-  $('ours').onclick=()=>load(assets.owner.repo);
+  $('ours').onclick=()=>openOwner();
   $('demo').onclick=()=>localDemo();
   $('import').onclick=()=>$('json').click();
   $('json').onchange=async e=>{
