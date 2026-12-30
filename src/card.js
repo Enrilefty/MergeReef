@@ -93,7 +93,7 @@
     const available = habitats.pool(items,options.theme,options.pool);
     habitats.check(options,available);
     const wild = habitats.wild(options.theme);
-    const shown = people.slice(0, MAX_FISH);
+    const shown = people.slice(0, wild ? trails.LIMIT : MAX_FISH);
     const slots = wild ? trails.layout(shown,available,data.repo,options,960,408) : positions(shown.length);
     const type = { commits: 'COMMIT AUTHOR', pulls: 'PR AUTHOR', forks: 'FORK OWNER', stars: 'STAR' }[core.kind(data)];
     const count = data.stars ?? people.length;

@@ -98,12 +98,16 @@ window.ReefMuseum = function createMuseum(ui) {
     startTime=tank.scene.time;
     highlight=fromInput||playing;
     if(fromInput || playing)spotlight(row);
+    if (selected===items.length-1 && !playing && !fromInput) tank.focus=null;
+    syncVisibility();
+  }
+
+  function syncVisibility() {
     for(const f of tank.scene.fish){
       const first=firstSeen.get((f.person.local?'git:':'')+f.person.author.toLowerCase());
       f.hidden=first!==undefined && first>selected;
     }
     tank.syncChoices();
-    if (selected===items.length-1 && !playing && !fromInput) tank.focus=null;
     tank.draw();
   }
 
@@ -391,5 +395,5 @@ window.ReefMuseum = function createMuseum(ui) {
     return true;
   }
 
-  return {refresh,paint,click,open,personActions,stop};
+  return {refresh,paint,click,open,personActions,stop,syncVisibility};
 };

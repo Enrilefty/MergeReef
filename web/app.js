@@ -69,7 +69,9 @@
   const personName = who => (who.local || who.star ? '' : '@')+who.author;
   const repoURL = () => 'https://github.com/'+state.data.repo;
   const project = 'https://github.com/JunAn-JuNan/MergeReef';
-  const limit = () => habitat.wild(state.theme) ? (state.source==='demo'?5:10) : ReefMotion.LIMIT;
+  const limit = (small=tank.small) => habitat.wild(state.theme)
+    ? (state.source==='demo'||small ? 5 : ReefTrails.LIMIT)
+    : (small ? 12 : ReefMotion.LIMIT);
   const exampleDraw = {desert:105,savanna:187,rainforest:143,wetland:20};
   const resetCast = theme => Object.assign(state,{theme,page:0,pool:'native',assign:{},
     seed:state.source==='demo'?(exampleDraw[theme]||0):0});
@@ -107,6 +109,15 @@
 
   const tank = new ReefTank.Tank($('sea'), {
     pause, select:visit, treasure:()=>museum ? museum.open() : roster(),
+    repage(wasSmall) {
+      const before=limit(wasSmall), after=limit();
+      if(before===after || state.people.length<=Math.min(before,after))return false;
+      const focused=state.people.indexOf(tank.navigating && tank.selected ? tank.selected : tank.focus);
+      state.page=Math.floor((focused>=0 ? focused : state.page*before)/after);
+      stage(true);
+      museum?.syncVisibility();
+      return true;
+    },
     interact:(x,y)=>museum?.click(x,y),
     overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
   });
@@ -165,11 +176,14 @@
       seed:state.seed,assign:state.assign});
     if(!skipMuseum) museum?.refresh();
   }
-  function setData(data,source,meta={}) {
+  function setData(data,source,meta={},settings={}) {
     tank.focus=null;
-    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase() || meta.assign) {
-      state.assign=meta.assign||{};
-    }
+    const changed=source!==state.source || data.repo.toLowerCase()!==state.data.repo.toLowerCase();
+    if(changed)state.assign={};
+    Object.assign(state,settings);
+    // The maker can switch habitats while a public sample is in flight.
+    // URL pins must still match the selected species when the response arrives.
+    try { habitat.check(state,pool()); } catch { state.assign={}; }
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
     stage();
   }
@@ -192,7 +206,7 @@
     feedback();
   }
 
-  async function load(input,mode='auto',assign) {
+  async function load(input,mode='auto',settings={}) {
     cancel();
     const job = new AbortController();
     request=job;
@@ -201,11 +215,12 @@
     $('empty').hidden=true;
     $('load').disabled=true;
     try {
-      const result = await ReefGitHub.reef(input,{mode,pages:state.pages,bots:state.bots,signal:job.signal});
+      const {pages=state.pages,bots=state.bots}=settings;
+      const result = await ReefGitHub.reef(input,{mode,pages,bots,signal:job.signal});
       if(job!==request)return;
       cancel();
       $('repo').value=result.data.repo;
-      setData(result.data,'public',{...result,assign});
+      setData(result.data,'public',result,settings);
       return true;
     } catch (err) {
       if(job!==request)return;
@@ -221,19 +236,23 @@
     setData(fake(mode),'demo');
   }
 
+  function ownerSettings() {
+    const {theme,pool,seed,assign,pages,bots}=assets.owner;
+    return {theme,pool,seed,assign:{...assign},pages,bots};
+  }
+
   async function openOwner() {
     cancel();
-    const {repo,theme,pool,mode,seed,assign,pages,bots}=assets.owner;
-    Object.assign(state,{theme,pool,seed,assign:{...assign},pages,bots,page:0});
+    const {repo,mode,pages,bots}=assets.owner;
     const data=assets.published.find(item=>item.repo===repo);
     const commits=mode==='commits' || (mode==='auto' && assets.archive &&
       !assets.archive.rows.some(row=>row[2] && (!row[3]||bots)));
     if(data && commits && pages===1) {
       $('repo').value=repo;
-      setData(data,'public',{published:true,assign:{...assign},fallback:mode==='auto'});
+      setData(data,'public',{published:true,fallback:mode==='auto'},ownerSettings());
       return;
     }
-    await load(repo,mode,{...assign});
+    await load(repo,mode,ownerSettings());
   }
 
   function controls() {
@@ -449,12 +468,12 @@
     const label=el('label','',tr('higher'));
     label.htmlFor='pages';
     add(p(tr('onePage')),label,spin,check,p(tr('dataHelp')),button(tr('apply'),()=>{
-      const changed=state.pages!==Number(spin.value);
-      state.pages=Number(spin.value);state.bots=bots.checked;
+      const settings={pages:Number(spin.value),bots:bots.checked};
+      const changed=state.pages!==settings.pages;
       close();
       const mode=core.kind(state.data);
-      if(changed && state.source==='public' && mode!=='stars')load(state.data.repo,mode);
-      else setData(state.data,state.source,state.meta);
+      if(changed && state.source==='public' && mode!=='stars')load(state.data.repo,mode,settings);
+      else setData(state.data,state.source,state.meta,settings);
     },'primary'));
   }
   function help() {
@@ -534,7 +553,7 @@
     base.searchParams.set('mode',core.kind(state.data));
     base.searchParams.set('theme',state.theme);
     base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
-    if(state.seed) base.searchParams.set('seed',String(state.seed));
+    base.searchParams.set('seed',String(state.seed));
     if(state.pages>1)base.searchParams.set('pages',String(state.pages));
     if(state.source==='public'){
       const visible=new Set(state.people.filter(who=>core.profile(who)).map(who=>who.author.toLowerCase()));
@@ -555,6 +574,7 @@
     document.body.classList.toggle('view',state.view);
     $('make').href=location.pathname;
     if(query.get('home')==='1'){
+      Object.assign(state,ownerSettings());
       state.data=core.snapshot(assets.owner.repo,[]);
       state.source='public';
       state.meta={scanned:0};
@@ -562,6 +582,7 @@
       return openOwner();
     }
     if(card.THEMES.includes(theme))resetCast(theme);
+    if(query.has('repo'))state.seed=0;
     const seed=Number(query.get('seed'));
     if(query.has('seed') && Number.isInteger(seed) && seed>=0 && seed<=0xffffffff)state.seed=seed;
     const pages=Number(query.get('pages'));
@@ -585,15 +606,15 @@
     if(query.has('repo')){
       const pins=query.getAll('pin').slice(0,1000).map(s=>s.split('~'));
       const assign=Object.fromEntries(pins.filter(p=>p.length===2));
-      let valid;
-      if(pins.length)try {habitat.check({assign},pool());valid=assign;} catch { /* ignore malformed pins */ }
+      const settings={};
+      if(pins.length)try {habitat.check({assign},pool());settings.assign=assign;} catch { /* ignore malformed pins */ }
       const repo=query.get('repo');
       const snapshot=assets.published.find(item=>item.repo.toLowerCase()===repo.toLowerCase());
       if(state.view && mode==='commits' && state.pages===1 && snapshot){
-        setData(snapshot,'public',{published:true,assign:valid});
+        setData(snapshot,'public',{published:true},settings);
         return;
       }
-      await load(repo,mode,valid);
+      await load(repo,mode,settings);
     }
     else if(mode!=='auto')localDemo(mode);
   }
@@ -617,12 +638,20 @@
     e.target.value='';
     if(!file)return;
     cancel();
+    const job=new AbortController();
+    request=job;
     try {
       if(file.size>12*1024*1024)throw new Error();
       const data=core.parseFile(await file.text());
+      if(job!==request)return;
+      cancel();
       $('repo').value='';
       setData(data,'file');
-    } catch { feedback('invalidFile'); }
+    } catch {
+      if(job!==request)return;
+      cancel();
+      feedback('invalidFile');
+    }
   };
   for (const b of $('modes').children) b.onclick=()=>{
     if(state.source==='file')return toast(tr('fileMode'));

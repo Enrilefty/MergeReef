@@ -9,6 +9,7 @@ const card = require('../src/card.js');
 const catalog = require('./catalog.js');
 const config = require('../src/config.js');
 const habitats = require('../src/habitats.js');
+const trails = require('../src/trails.js');
 
 function atlases(theme) {
   const animals=theme ? (habitats.wild(theme)?habitats.LAND[theme]:[]) : Object.values(habitats.LAND).flat();
@@ -49,7 +50,7 @@ async function main() {
     console.log('node scripts/export.js OWNER/REPO | --from reef.json | --config reef.config.json\n' +
       '  [--mode auto|pulls|commits|forks|stars] [--theme ' + card.THEMES.join('|') + '] [--pages 1..10]\n' +
       '  [--pool native|classic|all|polar|garden|deep|festival | --animals fennec,camel]\n' +
-      '  [--seed 1..4294967295 | --shuffle]\n' +
+      '  [--seed 0..4294967295 | --shuffle]\n' +
       '  [--bots] [--out out/reef.svg] [--snapshot out/reef.json]');
     if (!opts.help) process.exitCode = 1;
     return;
@@ -83,7 +84,8 @@ async function main() {
   if (opts.snapshot) save(opts.snapshot, JSON.stringify(data, null, 2) + '\n');
   if (result.fallback) console.log('No eligible PR authors in the sample. Showing commit authors.');
   console.log(data.repo, core.kind(data), data.stars ?? core.records(data).length,
-    '· residents', Math.min(card.MAX_FISH, core.school(data, options.bots).length), '·', opts.out);
+    '· residents', Math.min(habitats.wild(options.theme) ? trails.LIMIT : card.MAX_FISH,
+      core.school(data, options.bots).length), '·', opts.out);
   if (result.hasMore) console.log('Partial sample. Scanned', result.scanned, 'records.');
 }
 

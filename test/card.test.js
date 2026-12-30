@@ -42,6 +42,9 @@ test('a crowded card reports its visible sample and caps SVG complexity', () => 
   assert.match(image, new RegExp(MAX_FISH + '/100 PR AUTHORS'));
   assert.equal((image.match(/<use /g) || []).length, MAX_FISH);
   assert.ok(image.length < 200000);
+  const wild=render(core.snapshot('reef/lab', rows),{theme:'savanna',pool:['giraffe']});
+  assert.match(wild,/6\/100 PR AUTHORS/);
+  assert.equal((wild.match(/class="resident"/g)||[]).length,6);
 });
 
 test('local git names are not presented as GitHub users', () => {

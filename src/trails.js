@@ -7,6 +7,8 @@
 })(globalThis, habitats => {
   'use strict';
   const TAU = Math.PI*2;
+  // A single desktop row or two staggered rows on a phone.
+  const LIMIT = 6;
   const clamp = (x,a,b)=>Math.min(b,Math.max(a,x));
   const airborne = item=>item.gait==='fly' || item.gait==='flutter';
 
@@ -18,7 +20,7 @@
     for(const isAir of [false,true]) {
       const group=actors.filter(f=>airborne(f.item)===isAir);
       if (!group.length) continue;
-      const maxCols=narrow ? 3 : 6;
+      const maxCols=narrow ? 3 : LIMIT;
       const rows=Math.ceil(group.length/maxCols);
       const cols=Math.ceil(group.length/rows);
       const water=theme==='wetland';
@@ -29,7 +31,8 @@
         // Dense reeds and banana leaves may hide a tail, never a whole row.
         const span=water ? (narrow?.69:.73) : theme==='rainforest' ? (narrow?.73:.80) : narrow?.81:.87;
         const space=width*span/n;
-        const cx=width*.5+(col-(n-1)/2)*space;
+        const stagger=rows===2 && n===2 && group.length===4 && !isAir;
+        const cx=width*.5+(col-(n-1)/2+(stagger?(row===0?-.095:.095):0))*space;
         const bottom=water?.86:.916;
         const top=water?.68:theme==='rainforest'?.83:.78;
         const ground=rows===1 ? (water?.78:.87)+.021*Math.sin(i*4.4) :
@@ -38,8 +41,11 @@
         const cy=height*(isAir?band:ground);
         const dy=height*(isAir ? (rows===1?.123:.052) : water ? .025 : 0);
         const k=rows===1?1:.86+.17*row/(rows-1);
+        // Leave space between a front-row head and the animal behind it.
+        const rowSize=!isAir && rows===2 ?
+          height*(bottom-top)/(item.height*(row===0?.98:.86)) : Infinity;
         const size=Math.min(height/(solo?139:193)*item.scale*k,
-          space/(n===1?139:n===2?101:92),width/(narrow?224:304));
+          space/(n===1?139:n===2?101:92),width/(narrow?224:304),rowSize);
         const maxRadius=space*.5-size*29;
         const reach=Math.min(maxRadius,space*(n===1?.39:.32));
         const steps=Math.max(1,Math.round(reach/(size*item.stride)));
@@ -200,5 +206,5 @@
     return best;
   }
 
-  return {layout,path,position,tick,hit,keyframes,drop};
+  return {LIMIT,layout,path,position,tick,hit,keyframes,drop};
 });

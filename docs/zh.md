@@ -1,0 +1,79 @@
+# MergeReef 中文指南
+
+一位提交或合并 PR 作者对应一只像素动物。动物来自仓库主人选定的物种，场景里的远处剪影和草木属于背景。画面本身不显示常驻标签。
+
+## 三分钟把动物放进仓库
+
+1. 打开[制作页](https://junan-junan.github.io/MergeReef/)，输入公开仓库的 GitHub 地址。页面最初显示虚构示例，加载成功后会标出数据来源。
+2. 点一张场景缩略图。沙漠、草原、雨林、湿地都有各自的五种动物。六种水下场景各有默认组合，也可以共享全部水下物种。
+3. 点 **动物**，清空后选一只可统一形象。多选后点 **重新随机** 可获得新的搭配。想固定某个人，点作者人数打开 **居民名册**，再点姓名、**指定动物**。固定分配在该物种离开候选范围后解除。
+4. 点 **导出 README**，把下载的 `reef.svg` 放在目标 README 旁边，粘贴生成的 Markdown，将两者提交到同一分支即可。仓库主人可以同时保存 `reef.config.json`，下次生成时复用。
+
+[主仓展示](https://junan-junan.github.io/MergeReef/?home=1)使用仓库自己的真实记录。其他示例数据见 [tidepool.json](../examples/tidepool.json)。所有选择都仅影响本地预览，网页没有写仓库的权限。访客可以另开制作页，无法通过浏览器修改你已发布的 README。
+
+## 观赏与回放
+
+- GitHub 把 README 里的 SVG 作为整张图片显示。点击整图进入观赏页，悬停看作者名，点击有 GitHub 账号的动物即可访问其主页。触屏用户可以从名册查看姓名。直接下载并用兼容浏览器打开 SVG 也能逐只点击。
+- 点一下沙地或草地，附近动物会走过来，再回到原来的路线。湿地会有涟漪，水下可以投喂。拍照保存当前帧，放大后按 Esc 返回。系统启用减少动态效果时默认暂停。
+- 拖动回放条，动物按首次出现的时点加入。PR 收藏柜可以输入编号定位，点击纪念物能查原始记录并保存纪念卡。PR 和 Issue 共用编号，柜中留空的位置不代表数据丢失。
+- 观赏页和制作页都能翻页查看。陆地与湿地宽屏每页 6 人，窄屏或示例每页 5 人。水下宽屏每页 24 人，窄屏每页 12 人。SVG 按最近记录展示陆地或湿地最多 6 人、水下最多 15 人。名册仍列出当前样本中所有符合条件的作者。完整合并档案需要在发布时单独生成。
+
+## 本地命令
+
+安装 Node.js 20 或更高版本，在源码目录运行 `npm run build`，双击 `out/site/index.html`。构建、运行、导出都不需要安装 npm 包。将下方的 `owner/repo` 换成公开仓库名。
+
+```sh
+node scripts/export.js owner/repo --theme savanna --shuffle --out out/reef.svg
+node scripts/export.js owner/repo --mode commits --theme wetland --animals otter,capybara --seed 42 --snapshot out/data.json
+node scripts/export.js --from out/data.json --theme desert --animals fennec --out out/fox.svg
+node scripts/export.js --config reef.config.json --out out/owner.svg
+```
+
+`--shuffle` 每次抽取一个新编号并打印到终端。`--seed` 复用编号，保留相同仓库、作者和候选集合的分配结果。两者只选其一。`--animals` 以逗号分隔。命令行显式更换动物集合或切换场景时会清除原配置中的固定分配，避免物种错配。
+
+```json
+{
+  "repo": "owner/repo",
+  "mode": "auto",
+  "theme": "savanna",
+  "pool": ["giraffe", "zebra", "elephant"],
+  "assign": { "octo": "giraffe" },
+  "seed": 42,
+  "pages": 1,
+  "bots": false
+}
+```
+
+## 物种编号
+
+| 场景参数 | 可选物种 |
+| --- | --- |
+| `desert` 落日沙漠 | `fennec` 耳廓狐、`camel` 单峰驼、`jerboa` 跳鼠、`falcon` 猎隼、`tortoise` 沙漠陆龟 |
+| `rainforest` 雾瀑雨林 | `jaguar` 美洲豹、`treefrog` 红眼树蛙、`toucan` 巨嘴鸟、`macaw` 绯红金刚鹦鹉、`morpho` 蓝闪蝶 |
+| `savanna` 金色草原 | `giraffe` 长颈鹿、`elephant` 非洲象、`lion` 狮子、`zebra` 斑马、`roller` 紫胸佛法僧 |
+| `wetland` 霞光湿地 | `capybara` 水豚、`otter` 水獭、`mallard` 绿头鸭、`egret` 白鹭、`dragonfly` 红蜻蜓 |
+
+| 水下场景 | 默认组合 |
+| --- | --- |
+| `lagoon` 珊瑚浅湾 | `classic` |
+| `twilight` 落日沉船 | `festival` |
+| `abyss` 深海晶洞 | `deep` |
+| `lotus` 夏日荷塘、`ruins` 水下遗迹 | `garden` |
+| `arctic` 极光冰海 | `polar` |
+
+水下物种共 24 种。对应的像素图和中英文名称都在 [species](../species/) 目录。
+
+| 类别 | 物种编号 |
+| --- | --- |
+| 游鱼 | `blueberry` 蓝莓倒吊、`bubble` 河豚、`koi` 丹顶锦鲤、`luna` 翻车鱼、`midnight` 星灯鱼、`poppy` 狮子鱼、`ribbon` 丝带鳗、`silk` 斗鱼、`sunbeam` 蝶鱼、`tangerine` 小丑鱼 |
+| 鳐、鲨和海马 | `pearl` 珍珠鳐、`saw` 小鲨、`bamboo` 海马 |
+| 海洋哺乳动物、海龟和企鹅 | `ice` 海豹、`mint` 小鲸、`orion` 虎鲸、`pistachio` 海龟、`tux` 企鹅 |
+| 其他 | `dumbo` 小飞象章鱼、`ember` 余烬章鱼、`mochi` 六角龙、`orchid` 水母、`prawn` 樱花虾、`pumpkin` 寄居蟹 |
+
+## 数据边界
+
+默认 `auto` 从最近更新的已关闭 PR 中选取已合并且作者可识别的记录。样本里没有符合条件的作者时改用默认分支提交记录。可用 `pulls` 或 `commits` 明确指定。每类默认读一页，每页最多 100 条，`--pages` 可取 1 到 10。默认排除机器人，未关联账号的 Git 作者单列，不能仅凭名字判定两个身份属于同一人。旧版的 Fork 和 Star 命令行参数仍可读取旧数据，制作页聚焦作者。
+
+SVG 是导出时的快照，更新后需重新生成。一般公开分享链接会在访问时读取 GitHub API，可能遇到限流，也可能比图片更新。本站部分仓库的观赏页使用标明日期的发布快照。提交标题、编号和作者名可能出现在导出的 JSON 中，分享前请先检查。导入本地 JSON 不会自动上传，但点击记录会打开对应的 GitHub 链接。不要在公开链接中填写私有仓库名或令牌。
+
+完整合并档案与公开快照的更新方式见 [发布指南](PUBLISH.md)。

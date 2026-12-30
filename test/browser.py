@@ -81,9 +81,15 @@ def keyboard(browser, width, lang):
     page.goto(base+'?repo=example%2Fclams&mode=pulls&theme=lagoon')
     page.wait_for_selector('#pageControls')
     names = options.all_text_contents()
-    assert len(names)==24
+    assert len(names) == (24 if width>670 else 12)
     sea.press('ArrowLeft')
     assert selected.text_content() == names[-1]
+    # Crossing the page-size breakpoint keeps the keyboard on the same animal.
+    for size in [390 if width>670 else 1366, width]:
+        page.set_viewport_size({'width':size,'height':900})
+        page.wait_for_function("n=>document.querySelectorAll('#sea [role=option]').length===n",
+                               arg=24 if size>670 else 12)
+        assert selected.text_content() == names[-1]
     sea.press('ArrowRight')
     assert selected.text_content() == names[0]
     page.click('#next')
@@ -172,7 +178,7 @@ def run(browser, folder, width, lang):
     page.click('#load')
     page.wait_for_selector('#pageControls')
     page.click('#next')
-    assert '2 / 3' in page.text_content('#pageNumber')
+    assert ('2 / 3' if width>670 else '2 / 5') in page.text_content('#pageNumber')
     page.click('#people')
     page.locator('.list button').first.click()
     assert page.locator('.records b').count()==0
@@ -219,6 +225,21 @@ def run(browser, folder, width, lang):
     page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=pulls&theme=desert')
     page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
     assert page.text_content('#animalCount')=='5'
+    assert ('1 / 9' if width>670 else '1 / 11') in page.text_content('#pageNumber')
+    page.evaluate('''()=>{const draw=ReefTank.Tank.prototype.draw;
+      ReefTank.Tank.prototype.draw=function(){window.visibleCast=this.scene.fish.filter(f=>!f.hidden).length;draw.call(this)}}''')
+    page.locator('.timeline').press('Home')
+    assert page.evaluate('window.visibleCast')==1
+    page.set_viewport_size({'width':390 if width>670 else 1366,'height':900})
+    page.wait_for_function("n=>document.getElementById('pageNumber').textContent===n",
+                           arg='11 / 11' if width>670 else '9 / 9')
+    assert page.evaluate('window.visibleCast')==1
+    page.set_viewport_size({'width':width,'height':900})
+    page.locator('.timeline').press('End')
+    page.wait_for_function("n=>window.visibleCast===n",arg=6 if width>670 else 5)
+    page.click('#export')
+    assert 'seed=0' in page.input_value('textarea.code')
+    page.click('#close')
     page.click('#people')
     page.locator('.list button').first.click()
     page.click('#pin')
@@ -251,6 +272,24 @@ def run(browser, folder, width, lang):
     card=download.value.path().read_text(encoding='utf-8')
     assert 's-fennec' in card and 's-koi' not in card
     assert 'href="https://github.com/fin51"' in card
+    page.click('#close')
+    # Table settings and the owner's theme must not replace the existing cast
+    # until the corresponding public sample arrives.
+    if not page.evaluate('ReefAssets.published.length'):
+        page.click('[data-scene=wetland]')
+        page.route('https://api.github.com/**',lambda r:r.abort())
+        page.click('#ours')
+        page.wait_for_selector('#feedback')
+        assert page.text_content('#repoLabel')=='example/clams'
+        page.click('#lang')
+        assert page.locator('[data-scene=wetland]').get_attribute('aria-pressed')=='true'
+        page.click('#export')
+        assert 'theme=wetland' in page.input_value('textarea.code')
+        assert 'pin=' not in page.input_value('textarea.code')
+        page.click('#close')
+    page.goto(url.split('?')[0]+'?theme=rainforest&seed=0')
+    page.click('#export')
+    assert 'seed=0' in page.input_value('textarea.code')
     assert not errors, errors
     print(width,lang,'OK')
     page.close()
