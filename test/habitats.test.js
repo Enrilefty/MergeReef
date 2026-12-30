@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const hab=require('../src/habitats.js');
+const weather=require('../src/weather.js');
 const fish=require('../scripts/catalog.js')();
 
 test('each land habitat has five original two-row, sixteen-frame atlases',()=>{
@@ -22,6 +23,20 @@ test('each land habitat has five original two-row, sixteen-frame atlases',()=>{
     }
   }
   assert.equal(names.size,44);
+});
+
+test('ambient motion is deterministic, fades at the seam and works in both aspect ratios',()=>{
+  for (const theme of hab.THEMES) for(const small of [false,true]) {
+    const list=weather.particles(theme,small);
+    assert.ok(list.length>=6&&list.length<40);
+    assert.deepEqual(list,weather.particles(theme,small));
+    for (const item of list) {
+      assert.equal(weather.sample(item,0).alpha,0);
+      assert.equal(weather.sample(item,1).alpha,0);
+      assert.ok(weather.sample(item,.5).alpha>0);
+      assert.ok(item.delay>=0 && item.delay<=item.duration);
+    }
+  }
 });
 
 test('selections stay in their habitat and random draws can be reproduced',()=>{

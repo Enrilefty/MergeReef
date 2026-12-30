@@ -171,6 +171,7 @@
       const key = this.theme + (this.small?'-small':'');
       if (key === this.bgKey) return;
       this.bgKey = key;
+      this.weather=ReefWeather.particles(this.theme,this.small);
       const planes = {};
       for (const [layer,url] of Object.entries(root.ReefAssets.scenes[key])) {
         const image = new Image();
@@ -253,6 +254,7 @@
       };
       drawDepth(0);
       layer('middle',1);
+      ReefWeather.draw(ctx,this.weather,w,h,t,this.small);
       ctx.fillStyle = '#c8ffff';
       for (let i=0; !this.wild && i<56; i++) {
         const rand = (i*127%53)/53;

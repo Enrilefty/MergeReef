@@ -2,10 +2,10 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'),
-      require('./history.js'), require('./gifts.js'), require('./habitats.js'), require('./trails.js'), require('./atlas.js'));
+      require('./history.js'), require('./gifts.js'), require('./habitats.js'), require('./trails.js'), require('./atlas.js'), require('./weather.js'));
   } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses,root.ReefHistory,root.ReefGifts,
-    root.ReefHabitats,root.ReefTrails,root.ReefAtlas);
-})(globalThis, (core, species, poses, history, gifts, habitats, trails, atlas) => {
+    root.ReefHabitats,root.ReefTrails,root.ReefAtlas,root.ReefWeather);
+})(globalThis, (core, species, poses, history, gifts, habitats, trails, atlas,weather) => {
   'use strict';
   const THEMES = habitats.THEMES;
   const PLANES = ['water','middle','near','edge'];
@@ -183,6 +183,7 @@
       return `<g transform="translate(${x} ${y})"><circle class="bubble" style="animation-delay:-${(i * 3.73 % 8).toFixed(2)}s;animation-duration:${7+i%5}s" r="${2+i%4}" fill="none" opacity=".45" stroke="#b1ffff" stroke-width="1.5"/></g>`;
     });
     const near=i=>wild?slots[i].layer===1:i%3===1;
+    const weatherLayer=weather.svg(options.theme || 'lagoon',style);
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 408" width="960" height="408" role="img" aria-labelledby="title desc">
 <title id="title">${esc(title)}</title>
 <desc id="desc">${esc(shown.map(p => p.author).join(', ') || 'No authors in this sample')}</desc>
@@ -191,6 +192,7 @@
 <rect width="960" height="408" fill="#075088"/>
 ${plane('water')}
 ${plane('middle', 4)}
+${weatherLayer}
 ${bubbles.join('\n')}
 ${fish.filter((_,i)=>!near(i)).join('\n')}
 ${plane('near', 5)}
