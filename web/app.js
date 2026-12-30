@@ -92,10 +92,12 @@
 
   const tank = new ReefTank.Tank($('sea'), {
     pause, select:details, treasure:()=>museum ? museum.open() : roster(),
+    interact:(x,y)=>museum?.click(x,y),
     overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
   });
   let museum=null;
   function pause(value) {
+    if(value) museum?.stop();
     tank.paused=value;
     tank.refresh();
     $('pause').replaceChildren(icon(value?'play':'pause'));
@@ -104,7 +106,7 @@
     $('hint').textContent=tr(value?'still':'hint');
   }
 
-  function stage() {
+  function stage(skipMuseum=false) {
     const {data,people,page,source,meta,theme}=state;
     const kind=core.kind(data);
     const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
@@ -117,7 +119,7 @@
     $('note').textContent = [
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
       meta.fallback ? tr('fallback'):'',
-      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+'. ':'',
+      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+(state.lang==='zh'?'。':'. '):'',
       meta.hasMore?tr('partial'):''
     ].filter(Boolean).join(' ');
     const pages=Math.ceil(people.length/MAX);
@@ -133,9 +135,10 @@
     for (const b of document.querySelectorAll('[data-mode]')) on(b,kind===b.dataset.mode);
     for (const b of $('scenes').children) on(b,b.dataset.scene===theme);
     tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme});
-    museum?.refresh();
+    if(!skipMuseum) museum?.refresh();
   }
   function setData(data,source,meta={}) {
+    tank.focus=null;
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
     stage();
   }
@@ -253,6 +256,7 @@
   }
 
   function details(who) {
+    museum?.stop();
     dialog(personName(who));
     tank.focus=who;
     tank.draw();
@@ -457,6 +461,7 @@
     if(e.key==='Escape'&&!$('dialog').open&&$('tankBox').classList.contains('solo'))zoom();
   });
 
+  museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,stage,roster,pause });
   state.people=core.school(state.data);
   language();
 })();

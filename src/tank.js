@@ -101,6 +101,7 @@
       });
       canvas.addEventListener('click', e => {
         const [x,y] = this.point(e);
+        if (controls.interact?.(x,y)) return;
         const f = motion.hit(this.scene,x,y);
         if (f) controls.select(f.person);
         else if (this.treasure(x,y)) controls.treasure();
@@ -205,7 +206,7 @@
       layer('water',0);
       const drawDepth = n => {
         for (const f of fish) {
-          if (f === this.hovered || f.person === this.focus || f.layer!==n) continue;
+          if (f.hidden || f === this.hovered || f.person === this.focus || f.layer!==n) continue;
           this.actor(f,false);
         }
       };
@@ -249,7 +250,7 @@
       }
       if (this.controls.overlay) this.controls.overlay(ctx,w,h,t);
       for (const f of fish) {
-        if (f === this.hovered || f.person === this.focus) this.actor(f,true);
+        if (!f.hidden && (f === this.hovered || f.person === this.focus)) this.actor(f,true);
       }
     }
 

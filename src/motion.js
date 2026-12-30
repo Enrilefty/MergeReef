@@ -84,7 +84,7 @@
 
   function drop(scene, x, y) {
     const { width, height } = scene;
-    const near = [...scene.fish].sort((a,b) =>
+    const near = scene.fish.filter(f=>!f.hidden).sort((a,b) =>
       Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y)).slice(0, 5);
     near.forEach((f, index) => {
       const s = Math.min(width*.09, 61);
@@ -102,6 +102,7 @@
   function hit(scene, x, y) {
     let best, distance = Infinity;
     for (const f of scene.fish) {
+      if (f.hidden) continue;
       const fx = Math.max(22, 10*f.size), fy = Math.max(22, 7*f.size);
       const d = ((f.x-x)/fx)**2 + ((f.y-y)/fy)**2;
       if (d <= 1.1 && d < distance) { best = f; distance = d; }

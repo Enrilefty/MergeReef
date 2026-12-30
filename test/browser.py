@@ -43,6 +43,21 @@ def run(browser, folder, width, lang):
     assert page.locator('#sea').bounding_box()['width'] < width
     assert page.evaluate('document.body.scrollWidth === innerWidth')
     page.click('#pause')
+    page.click('#shelf')
+    page.fill('.shelfFind input','#99')
+    page.press('.shelfFind input','Enter')
+    assert page.locator('.shelfGrid .found').get_attribute('data-pr')=='99'
+    page.click('.shelfGrid .found')
+    assert '#99' in page.text_content('#dialogTitle')
+    page.click('#close')
+    page.locator('.timeline').press('Home')
+    assert '#93' in page.text_content('#memento')
+    page.click('#replay')
+    page.wait_for_function("!document.getElementById('memento').textContent.includes('#93')")
+    page.click('#replay')
+    page.locator('.timeline').press('End')
+    assert '#128' in page.text_content('#memento')
+    page.click('#pause')
     page.click('#labels')
     page.click('#expand')
     assert 'solo' in page.locator('#tankBox').get_attribute('class')
@@ -54,6 +69,10 @@ def run(browser, folder, width, lang):
     for mode in ['forks','stars','commits','pulls']:
         page.click(f'[data-mode="{mode}"]')
         assert page.locator(f'[data-mode="{mode}"]').get_attribute('aria-pressed')=='true'
+        if mode=='stars':
+            for b in page.locator('.starToken').all():
+                b.click()
+            assert '128 / 128' in page.text_content('.serial')
     page.click('#animals')
     assert page.locator('.gallery button').count() >= 24
     page.click('[data-pool="polar"]')

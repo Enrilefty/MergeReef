@@ -232,3 +232,47 @@ html:lang(en) h1{font-size:clamp(29px,3.35vw,46px);letter-spacing:-1.6px}
   .gallery{grid-template-columns:repeat(3,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.museum{padding:17px 22px;margin-top:15px;border-radius:18px;border:1px solid #b6c8bd;background:#fffef7d9}
+.museumHead,.shelfNav,.shelfFind,.starTokens,.keepsake{display:flex;align-items:center;gap:12px}
+.museumHead,.shelfNav{justify-content:space-between}
+.museumHead{margin-bottom:13px}
+.museumHead h2{font-size:18px}
+.museumHead .mini{color:var(--sea);flex-direction:row-reverse}
+.band{display:grid;grid-template-columns:minmax(160px,30%) minmax(110px,1fr) auto auto;align-items:center;gap:18px}
+.keepsake{overflow:hidden;justify-content:flex-start;text-align:left;border-radius:10px;min-width:0}
+.keepsake:hover strong{color:var(--sea);text-decoration:underline}
+.medal{width:51px;flex-shrink:0;background:#14375a;padding:9px;border-radius:11px;box-shadow:inset 0 -3px #0b2543}
+.keepsake>span+span{min-width:0}
+.keepsake strong,.keepsake small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.keepsake small{color:var(--soft);font-size:12px;margin-top:4px;font-weight:500}
+.serial,.shelfNav{font:600 13px var(--mono);white-space:nowrap;color:var(--soft)}
+.timeline{width:100%;accent-color:#008373;margin:0;height:32px}
+.caption,.museum p{color:var(--soft);font-size:13px;margin-top:12px}
+.shelfFind{flex-wrap:wrap;gap:8px}
+.shelfFind .field{width:150px;line-height:1.3}
+.shelfFind small{color:#ad3f24}
+.shelfNav{margin:13px 0}
+.shelfNav button{min-height:35px;padding:0 10px}
+.shelfGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;background:#123957;padding:12px;border-radius:12px;margin-bottom:15px}
+.shelfGrid button,.shelfGrid .void{display:grid;min-width:0;align-content:center;text-align:center;justify-items:center;font:600 12px var(--mono);background:#1c4d6e;color:white;border-radius:8px;padding:11px 1px;border:2px solid transparent;min-height:78px;overflow-wrap:anywhere}
+.shelfGrid button:hover,.shelfGrid button.found{border-color:#ffdb7f;background:#196885}
+.shelfGrid button svg{width:36px}
+.shelfGrid .void{color:#90b5c2;background:#0f304c}
+.starTokens{flex-wrap:wrap;gap:7px;margin-top:13px}
+.starToken{border:1px solid var(--line);padding:7px;border-radius:9px}
+.starToken[aria-pressed=true]{color:#552f17;background:#ffdb82;border-color:#eba33c}
+.starToken[aria-pressed=true] svg{fill:orange}
+@media(max-width:670px){
+ .museum{padding:14px}
+ .band{grid-template-columns:minmax(0,1fr) auto;gap:9px}
+ .timeline{grid-column:1;grid-row:2}
+ .band .pale{grid-column:2;grid-row:1;padding-inline:12px;min-height:36px}
+ .medal{width:43px}
+ .serial{font-size:11px;text-align:center}
+ .keepsake{gap:8px}
+ .keepsake strong{font-size:13px}
+ .keepsake small,.caption,.museum p{font-size:11px}
+ .shelfGrid{grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+ .shelfGrid button,.shelfGrid .void{min-height:68px;font-size:11px}
+ .shelfGrid button svg{width:30px}
+}
