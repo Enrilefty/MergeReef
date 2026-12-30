@@ -68,5 +68,25 @@
     return { repo, rows, shelves, find:n => index.get(n), page:n => shelves.get(n) || [] };
   }
 
-  return { SLOTS, VERSION, GIFTS, place, gift, pack, open, fromSample };
+  // Published PRs enrich a commit view only for a linked GitHub account in
+  // this exact repo. Never turn a matching local Git display name into a PR.
+  function withMerges(people,repo,archive) {
+    if(!archive || repo.toLowerCase()!==archive.repo.toLowerCase())return people;
+    const linked=new Map(people.filter(p=>core.profile(p)).map(p=>[p.author.toLowerCase(),p]));
+    for(let i=archive.rows.length-1;i>=0;i--){
+      const [number,at,login,bot]=archive.rows[i];
+      const person=login&&!bot&&linked.get(login.toLowerCase());
+      if(person)(person.merges??=[]).push({number,mergedAt:new Date(at).toISOString(),author:login});
+    }
+    return people;
+  }
+
+  function asSample(archive,pages=1) {
+    const recent=archive.rows.filter(r=>r[2]).slice(-pages*100);
+    return core.snapshot(archive.repo,recent.map(([number,at,author,bot])=>({
+      number,author,bot:!!bot,mergedAt:new Date(at).toISOString()
+    })));
+  }
+
+  return { SLOTS, VERSION, GIFTS, place, gift, pack, open, fromSample, withMerges, asSample };
 });

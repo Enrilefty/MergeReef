@@ -58,23 +58,6 @@
     ctx.fillRect(x+4,y+3,3,3);
   }
 
-  function nickname(ctx, text, x, y, width) {
-    const size=Math.max(10,Math.min(15,Math.floor((width-18)/(.63*text.length))));
-    ctx.font = 'bold '+size+'px Consolas, ui-monospace, monospace';
-    const w = Math.ceil(ctx.measureText(text).width)+10;
-    const pos = Math.min(width-w/2-4, Math.max(w/2+4, x));
-    ctx.save();
-    ctx.lineJoin='round';
-    ctx.strokeStyle='#fffef2';
-    ctx.lineWidth=4;
-    ctx.fillStyle='#143048';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeText(text,pos,y);
-    ctx.fillText(text,pos,y);
-    ctx.restore();
-  }
-
   function name(person) { return (person.local || person.star ? '' : '@') + person.author; }
 
   class Tank {
@@ -110,6 +93,7 @@
       document.addEventListener('visibilitychange', () => this.refresh());
       canvas.addEventListener('focus', () => {
         this.navigating = canvas.matches(':focus-visible');
+        if(this.navigating)this.release();
         this.draw();
       });
       canvas.addEventListener('blur', () => {
@@ -126,6 +110,7 @@
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         e.preventDefault();
         this.navigating = true;
+        this.release();
         const count = this.choices.length;
         const next = this.choices.indexOf(this.selected) + (e.key === 'ArrowRight' ? 1 : -1);
         this.choose((next + count) % count);
@@ -133,20 +118,47 @@
       });
       canvas.addEventListener('pointermove', e => {
         if (e.pointerType === 'touch') return;
+        this.navigating=false;
         const [x,y] = this.point(e);
         this.target = x/this.scene.width-.5;
         this.pointer=[x,y];
         this.hover();
         if (this.paused) this.draw();
       });
-      canvas.addEventListener('pointerleave', () => {
+      canvas.addEventListener('pointerleave', e => {
+        if(e.pointerType==='touch' && this.hovered)return;
         this.target = 0;
-        this.pointer = null;
-        this.hovered = null;
-        this.scene.held = null;
+        this.release();
         this.draw();
       });
+      // A long press lets a phone user read the credit without following a link.
+      let hold;
+      const cancelHold=()=>clearTimeout(hold);
+      canvas.addEventListener('pointerdown',e=>{
+        this.preview=false;
+        cancelHold();
+        if(e.pointerType!=='touch')return;
+        this.navigating=false;
+        this.release();
+        const [x,y]=this.point(e);
+        const actor=this.engine.hit(this.scene,x,y);
+        if(!actor){this.draw();return;}
+        this.scene.held=actor;
+        hold=setTimeout(()=>{
+          if(this.scene.held!==actor)return;
+          this.preview=true;
+          this.hovered=actor;
+          this.draw();
+        },350);
+      });
+      canvas.addEventListener('pointerup',()=>{cancelHold();if(!this.preview)this.scene.held=this.hovered;});
+      canvas.addEventListener('pointercancel',()=>{cancelHold();this.release();this.draw();});
+      document.addEventListener('pointerdown',e=>{
+        if(e.target!==canvas && this.hovered){this.release();this.draw();}
+      });
+      canvas.addEventListener('contextmenu',e=>{if(this.preview)e.preventDefault();});
       canvas.addEventListener('click', e => {
+        if(this.preview){this.preview=false;return;}
         const [x,y] = this.point(e);
         const f = this.engine.hit(this.scene,x,y);
         if (f) controls.select(f.person);
@@ -155,6 +167,12 @@
         else if (!this.paused) this.engine.drop?.(this.scene,x,y);
         else controls.pause(false);
       });
+    }
+
+    release() {
+      this.pointer=null;
+      this.hovered=null;
+      this.scene.held=null;
     }
 
     // Keep accessible options in page order. Animation frames only paint the selection.
@@ -167,6 +185,8 @@
         option.id = 'swimmer-' + i;
         option.setAttribute('role','option');
         option.textContent = name(person);
+        const detail=ReefCore.credit(person).detail;
+        if(detail)option.setAttribute('aria-label',name(person)+' · '+detail);
         return option;
       }));
       this.choose(Math.max(0,people.indexOf(this.selected)));
@@ -306,6 +326,9 @@
     draw() {
       const ctx = this.ctx;
       const {width:w,height:h,time:t,fish,crumbs} = this.scene;
+      const current=this.navigating && fish.find(f=>!f.hidden && f.person===this.selected);
+      const active=current || this.hovered;
+      this.controls.credit?.(active&&!active.hidden ? active : null);
       if (!this.planes.water || Object.values(this.planes).some(img=>!img.naturalWidth)) return;
       const layer = (key,n) => {
         const pad = n*4;
@@ -313,7 +336,6 @@
         ctx.drawImage(this.planes[key],offset-pad,0,w+2*pad,h);
       };
       layer('water',0);
-      const current = this.navigating && fish.find(f => f.person === this.selected);
       const drawDepth = n => {
         for (const f of fish) {
           if (f.hidden || f === current || f === this.hovered || f.person === this.focus || f.layer!==n) continue;
@@ -382,9 +404,7 @@
       if (!active && f.layer===0 && this.scene.fish.length>2) ctx.globalAlpha=.9;
       body(ctx,f.item,f.beat);
       ctx.restore();
-      if (f===this.hovered || (this.navigating && f.person===this.selected)) {
-        nickname(ctx,name(f.person),x,Math.max(15,y-7*z-14),this.scene.width);
-      } else if (t-f.ateAt < .98) {
+      if (!active && t-f.ateAt < .98) {
         heart(ctx,x-10,y-7*z-Math.floor((t-f.ateAt)*22));
       }
     }
@@ -444,10 +464,6 @@
       }
       wildBody(ctx,f.item,frame,held||f.idle);
       ctx.restore();
-      if (held || (this.navigating && f.person===this.selected)) {
-        const top=y-f.item.height*z*(f.air?.5:1)-12;
-        nickname(ctx,name(f.person),x,Math.max(15,top),this.scene.width);
-      }
     }
   }
 

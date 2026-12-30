@@ -18,6 +18,7 @@ test('SVG is deterministic and self-contained, with a reduced-motion fallback', 
   assert.match(svg,/href="https:\/\/github.com\/reef"/);
   assert.doesNotMatch(svg,/fill="#06162c"|>MERGEREEF</);
   assert.match(svg,/\.nickname\{opacity:0/);
+  assert.match(svg,/PR #1<\/tspan>/);
   assert.doesNotMatch(render(data,{demo:true}), /href="https:/);
   assert.match(svg, /data:image\/png;base64,/);
   for (const t of THEMES) for (const size of [true, false]) {

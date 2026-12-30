@@ -107,7 +107,46 @@
     tank.draw();
   });
 
+  // The painted scene has no permanent labels. Only the active animal gets
+  // a card, shared between the pointer, keyboard and touch-and-hold controls.
+  let lastCredit=null;
+  function credit(f) {
+    const box=$('credit');
+    if(!f) {
+      if(!box.hidden)box.hidden=true;
+      lastCredit=null;
+      return;
+    }
+    const {width,height}=tank.scene;
+    if(lastCredit?.actor!==f || lastCredit.lang!==state.lang || lastCredit.width!==width){
+      const {name,detail,count,latest}=core.credit(f.person);
+      const who=el('strong','',name);
+      const kind=f.person.local ? tr('local') : f.item.name[state.lang];
+      const record=count ? (state.lang==='zh'?'已合并 '+count+' 个 PR':unit(count,'pulls'))+' · '+detail.slice(3)
+        : detail ? unit(f.person.entries.length,'commits')+' · '+detail.slice(7) : kind;
+      box.replaceChildren(who,el('b','',record));
+      const caption=latest?.title || (detail?kind:'');
+      if(caption)box.append(el('small','',caption));
+      box.hidden=false;
+      lastCredit={actor:f,lang:state.lang,width,w:box.offsetWidth,h:box.offsetHeight};
+    }
+    const {w,h}=lastCredit;
+    const above=tank.wild ? f.base-f.item.height*f.size*(f.air?.55:1.08) : f.y-8*f.size;
+    const below=tank.wild ? f.base+(f.air?f.item.height*f.size*.55:0) : f.y+8*f.size;
+    const flip=above<h+19 && below+h+19<height;
+    const x=Math.round(Math.max(7,Math.min(width-w-7,f.x-w/2)));
+    const y=Math.round(Math.max(7,flip?below+13:above-h-13));
+    const tip=Math.round(Math.max(16,Math.min(w-18,f.x-x)));
+    const pos=x+','+y+','+tip;
+    if(lastCredit.pos===pos)return;
+    lastCredit.pos=pos;
+    box.classList.toggle('below',flip);
+    box.style.transform='translate('+x+'px,'+y+'px)';
+    box.style.setProperty('--tip',tip+'px');
+  }
+
   const tank = new ReefTank.Tank($('sea'), {
+    credit,
     pause, select:visit, treasure:()=>museum ? museum.open() : roster(),
     repage(wasSmall) {
       const before=limit(wasSmall), after=limit();
@@ -150,7 +189,8 @@
     $('repoLabel').title=data.repo;
     $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('profiles'));
     $('note').textContent = [
-      meta.published?tr('capturedNote')+(data.commits[0]?.committedAt.slice(0,10)||''):'',
+      meta.published?(kind==='pulls'?tr('mergedNote'):tr('capturedNote'))+
+        ((data.commits?.[0]?.committedAt||data.pulls?.[0]?.mergedAt||'').slice(0,10)):'',
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
       meta.fallback ? tr('fallback'):'',
       kind==='stars'?tr('aggregate'):source==='public'&&!meta.published ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+(state.lang==='zh'?'。':'. '):'',
@@ -185,6 +225,7 @@
     // URL pins must still match the selected species when the response arrives.
     try { habitat.check(state,pool()); } catch { state.assign={}; }
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
+    if(source==='public' && data.commits) ReefHistory.withMerges(state.people,data.repo,assets.archive);
     stage();
   }
   function fake(mode) {
@@ -351,6 +392,15 @@
         const row=state.source==='demo'?el('div'):link('',href);
         row.append(el('small','',when.slice(0,10)+'  ·  '+key),el('span','',record.title||record.fork||key));
         records.append(row);
+      }
+      if(who.merges) {
+        const merged=el('div','records');
+        for(const row of who.merges) {
+          const entry=link('',repoURL()+'/pull/'+row.number);
+          entry.append(el('small','',row.mergedAt.slice(0,10)),el('span','','PR #'+row.number+' ↗'));
+          merged.append(entry);
+        }
+        add(el('h3','',unit(who.merges.length,'pulls')),merged);
       }
       add(records);
     }

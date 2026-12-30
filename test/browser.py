@@ -48,8 +48,16 @@ def keyboard(browser, width, lang):
     assert sea.evaluate("el => el.matches(':focus-visible')")
     assert page.locator('#pause').get_attribute('aria-pressed')=='true'
     first = selected.text_content()
+    assert page.locator('#credit strong').inner_text()==first
+    assert '#' in page.locator('#credit b').inner_text()
+    assert page.locator('#credit').is_visible()
     page.keyboard.press('ArrowRight')
     second = selected.text_content()
+    assert page.locator('#credit strong').inner_text()==second
+    box=page.locator('#credit').bounding_box()
+    canvas=sea.bounding_box()
+    assert box['x']>=canvas['x'] and box['x']+box['width']<=canvas['x']+canvas['width']
+    assert box['y']>=canvas['y'] and box['y']+box['height']<=canvas['y']+canvas['height']
     assert second != first
     assert sea.evaluate("el => document.getElementById(el.getAttribute('aria-activedescendant')).textContent") == second
     page.keyboard.press('Enter')
@@ -62,6 +70,7 @@ def keyboard(browser, width, lang):
     assert selected.text_content() == first
     page.locator('#repo').press('ArrowRight')
     assert selected.text_content() == first
+    assert page.locator('#credit').is_hidden()
 
     # Reveal just the first record, then bring everyone back.
     page.locator('.timeline').press('Home')
@@ -100,6 +109,9 @@ def keyboard(browser, width, lang):
     page.click('[data-mode="commits"]')
     page.wait_for_selector('[data-mode="commits"][aria-pressed="true"]')
     assert selected.text_content() == '@kelp'
+    sea.focus()
+    sea.press('ArrowRight')
+    assert 'aaaaaaa' in page.locator('#credit b').inner_text()
     page.goto(base+'?repo=empty%2Freef&mode=pulls')
     page.wait_for_selector('#empty')
     sea.press('ArrowRight')

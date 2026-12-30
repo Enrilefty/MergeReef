@@ -86,7 +86,7 @@
 <g transform="translate(498 280)"><circle class="bubble" style="animation-delay:-2.60s;animation-duration:7s" r="2" fill="none" opacity=".45" stroke="#b1ffff" stroke-width="1.5"/></g>
 <g class="resident" aria-label="soda"><g transform="translate(173 96)">
         <g style="animation:swim0 10s linear -4.6s infinite">
-          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@soda</text>
+          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@soda<tspan x="0" dy="1.3em" font-size="15">PR #128 #106</tspan></text>
             <g class="flip" style="animation-duration:10s;animation-delay:-4.6s"><g style="animation:dart 1.8s ease-in-out 0s infinite">
               <use xlink:href="#s-tangerine" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -95,7 +95,7 @@
       </g></g>
 <g class="resident" aria-label="finn"><g transform="translate(583 116)">
         <g style="animation:swim2 11s linear -0.22s infinite">
-          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@finn</text>
+          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@finn<tspan x="0" dy="1.3em" font-size="15">PR #126 #116 #114 +2</tspan></text>
             <g class="flip" style="animation-duration:11s;animation-delay:-0.22s"><g style="animation:dart 1.8s ease-in-out -0.66s infinite">
               <use xlink:href="#s-blueberry" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -104,7 +104,7 @@
       </g></g>
 <g class="resident" aria-label="yuki"><g transform="translate(788 96)">
         <g style="animation:swim3 12s linear -10.08s infinite">
-          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@yuki</text>
+          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@yuki<tspan x="0" dy="1.3em" font-size="15">PR #125 #95</tspan></text>
             <g class="flip" style="animation-duration:12s;animation-delay:-10.08s"><g style="animation:pulse 1.87s ease-in-out -0.99s infinite">
               <use xlink:href="#s-orchid" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -113,7 +113,7 @@
       </g></g>
 <g class="resident" aria-label="nami"><g transform="translate(378 185)">
         <g style="animation:swim5 9s linear -0.54s infinite">
-          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@nami</text>
+          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@nami<tspan x="0" dy="1.3em" font-size="15">PR #122 #113 #111 +2</tspan></text>
             <g class="flip" style="animation-duration:9s;animation-delay:-0.54s"><g style="animation:glide 3.5s ease-in-out -1.6500000000000001s infinite">
               <use xlink:href="#s-pearl" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -122,7 +122,7 @@
       </g></g>
 <g class="resident" aria-label="moss"><g transform="translate(583 195)">
         <g style="animation:swim6 11s linear -5.39s infinite">
-          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@moss</text>
+          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@moss<tspan x="0" dy="1.3em" font-size="15">PR #123 #112</tspan></text>
             <g class="flip" style="animation-duration:11s;animation-delay:-5.39s"><g style="animation:glide 3.5s ease-in-out -1.98s infinite">
               <use xlink:href="#s-mint" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -131,7 +131,7 @@
       </g></g>
 <g class="resident" aria-label="echo"><g transform="translate(173 284)">
         <g style="animation:swim8 12s linear -8.52s infinite">
-          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@echo</text>
+          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@echo<tspan x="0" dy="1.3em" font-size="15">PR #120 #101 #99</tspan></text>
             <g class="flip" style="animation-duration:12s;animation-delay:-8.52s"><g style="animation:dart 1.8s ease-in-out -2.64s infinite">
               <use xlink:href="#s-silk" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -140,7 +140,7 @@
       </g></g>
 <g class="resident" aria-label="tofu"><g transform="translate(378 294)">
         <g style="animation:swim9 10s linear -4.7s infinite">
-          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@tofu</text>
+          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@tofu<tspan x="0" dy="1.3em" font-size="15">PR #119 #110</tspan></text>
             <g class="flip" style="animation-duration:10s;animation-delay:-4.7s"><g style="animation:glide 3.5s ease-in-out -2.97s infinite">
               <use xlink:href="#s-pistachio" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -149,7 +149,7 @@
       </g></g>
 <g class="resident" aria-label="inky"><g transform="translate(788 284)">
         <g style="animation:swim11 9s linear -7.74s infinite">
-          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@inky</text>
+          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@inky<tspan x="0" dy="1.3em" font-size="15">PR #117 #102 #97</tspan></text>
             <g class="flip" style="animation-duration:9s;animation-delay:-7.74s"><g style="animation:dart 1.8s ease-in-out -3.6300000000000003s infinite">
               <use xlink:href="#s-midnight" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -190,7 +190,7 @@
         </g></g>
 <g class="resident" aria-label="kiwi"><g transform="translate(378 106)">
         <g style="animation:swim1 10s linear -6.2s infinite">
-          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@kiwi</text>
+          <g class="bob" style="animation-delay:-1s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@kiwi<tspan x="0" dy="1.3em" font-size="15">PR #127 #107 #105</tspan></text>
             <g class="flip" style="animation-duration:10s;animation-delay:-6.2s"><g style="animation:dart 1.8s ease-in-out -0.33s infinite">
               <use xlink:href="#s-mochi" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -199,7 +199,7 @@
       </g></g>
 <g class="resident" aria-label="cosmo"><g transform="translate(173 205)">
         <g style="animation:swim4 13s linear -9.88s infinite">
-          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@cosmo</text>
+          <g class="bob" style="animation-delay:-0s"><text class="nickname" y="-50.099999999999994" font-size="16" text-anchor="middle">@cosmo<tspan x="0" dy="1.3em" font-size="14">PR #124 #108 #104 +1</tspan></text>
             <g class="flip" style="animation-duration:13s;animation-delay:-9.88s"><g style="animation:pulse 1.87s ease-in-out -1.32s infinite">
               <use xlink:href="#s-ember" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -208,7 +208,7 @@
       </g></g>
 <g class="resident" aria-label="fugu"><g transform="translate(788 205)">
         <g style="animation:swim7 13s linear -4.29s infinite">
-          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@fugu</text>
+          <g class="bob" style="animation-delay:-3s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@fugu<tspan x="0" dy="1.3em" font-size="15">PR #121 #115 #100</tspan></text>
             <g class="flip" style="animation-duration:13s;animation-delay:-4.29s"><g style="animation:scuttle 2.4s ease-in-out -2.31s infinite">
               <use xlink:href="#s-bubble" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>
@@ -217,7 +217,7 @@
       </g></g>
 <g class="resident" aria-label="juno"><g transform="translate(583 274)">
         <g style="animation:swim10 10s linear -6.1s infinite">
-          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-33.099999999999994" font-size="17" text-anchor="middle">@juno</text>
+          <g class="bob" style="animation-delay:-2s"><text class="nickname" y="-50.099999999999994" font-size="17" text-anchor="middle">@juno<tspan x="0" dy="1.3em" font-size="15">PR #118 #93</tspan></text>
             <g class="flip" style="animation-duration:10s;animation-delay:-6.1s"><g style="animation:dart 1.8s ease-in-out -3.3000000000000003s infinite">
               <use xlink:href="#s-sunbeam" transform="scale(3.3) translate(-10 -7)" shape-rendering="crispEdges"/>
             </g></g>

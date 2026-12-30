@@ -36,9 +36,10 @@
   }
 
   function nameTag(person, scale,margin) {
-    const label = (person.local || person.star ? '' : '@') + person.author;
-    const size = Math.min(17,Math.floor(2*(margin-8)/(.65*label.length)));
-    return `<text class="nickname" y="${-7 * scale - 10}" font-size="${size}" text-anchor="middle">${esc(label)}</text>`;
+    const {name,detail}=core.credit(person);
+    const size = Math.min(17,Math.floor(2*(margin-8)/(.65*Math.max(name.length,detail.length))));
+    const subtitle=detail ? '<tspan x="0" dy="1.3em" font-size="'+Math.max(8,size-2)+'">'+esc(detail)+'</tspan>' : '';
+    return `<text class="nickname" y="${-7 * scale - (detail?27:10)}" font-size="${size}" text-anchor="middle">${esc(name)}${subtitle}</text>`;
   }
 
   function resident(person, demo, drawing) {
@@ -90,6 +91,7 @@
     }
     const plane = (key, pad = 0) => `<image class="${key}" width="${960+2*pad}" x="${-pad}" height="408" preserveAspectRatio="none" style="image-rendering:pixelated" xlink:href="${background[key]}"/>`;
     const people = core.school(data, options.bots);
+    if(data.commits && options.archive)history.withMerges(people,data.repo,options.archive);
     const available = habitats.pool(items,options.theme,options.pool);
     habitats.check(options,available);
     const wild = habitats.wild(options.theme);

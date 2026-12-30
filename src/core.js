@@ -195,7 +195,19 @@
     return 'https://github.com/' + person.author;
   }
 
+  // The same short credit fits a hover card, SVG and GitHub's native image title.
+  function credit(person) {
+    const name=(person.local||person.star?'':'@')+person.author;
+    const records=person.entries || [];
+    const pulls=person.merges || records.filter(r=>r.number);
+    const ids=pulls.slice(0,3).map(r=>'#'+r.number).join(' ');
+    const count=pulls.length;
+    const detail=count ? 'PR '+ids+(count>3?' +'+(count-3):'')
+      : records[0]?.sha ? 'Commit '+records[0].sha.slice(0,7) : '';
+    return {name,detail,count,latest:pulls[0]||records[0]};
+  }
+
   return { FILE_VERSION, COMMIT_VERSION, FORK_VERSION, STAR_VERSION, MAX_PULLS, ReefError, slug, profile,
-    snapshot, parseFile, fromGitHub, commitSnapshot, fromCommits, records, school, seed,
+    snapshot, parseFile, fromGitHub, commitSnapshot, fromCommits, records, school, seed, credit,
     kind, forkSnapshot, fromForks, starSnapshot };
 });
