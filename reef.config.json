@@ -3,7 +3,7 @@
   "mode": "commits",
   "theme": "desert",
   "pool": "native",
-  "assign": { "JunAn-JuNan": "fennec" },
+  "assign": { "JunAn-JuNan": "fennec", "Enrilefty": "falcon" },
   "pages": 1,
   "bots": false
 }

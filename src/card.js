@@ -50,6 +50,26 @@
     return '<'+tag+' class="resident" aria-label="'+label+'"'+href+'>'+drawing+'</'+tag+'>';
   }
 
+  // GitHub treats the large scene as a single image. A separate, transparent
+  // portrait lets Markdown expose one native hover target per contributor.
+  function portrait(item,atlases) {
+    let animation,art;
+    if(item.gait) {
+      const file=atlases?.[item.id];
+      if(!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(file))throw new core.ReefError('badSpecies');
+      animation=atlas.STYLE+'.frames{animation:stride '+item.cycle+'s steps(16,end) infinite}';
+      const row=item.anchor===28 ? 0 : 56;
+      art='<image width="1024" height="112" y="-'+row+'" class="sheet frames" xlink:href="'+file+'"/>';
+    } else {
+      const used=new Set();
+      art='<g transform="translate(2 7) scale(3)" shape-rendering="crispEdges">'+swimmer(item,used)+'</g>';
+      animation=poses.style(used);
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '+
+      'width="80" height="70" viewBox="0 0 64 56" overflow="hidden"><title>'+esc(item.name.en)+'</title>'+
+      '<style>'+animation+'@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>'+art+'</svg>\n';
+  }
+
   function positions(n) {
     if (!n) return [];
     const rows = n < 3 ? 1 : n <= 8 ? 2 : 3;
@@ -205,5 +225,5 @@ ${wild?'':'<path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v
 </g></svg>\n`;
   }
 
-  return { svg, sprite, THEMES, PLANES, MAX_FISH };
+  return { svg, sprite, portrait, THEMES, PLANES, MAX_FISH };
 });

@@ -5,12 +5,18 @@
 **[Make your own · 制作我的栖息地](https://junan-junan.github.io/MergeReef/)**　·　[Visit this repo · 看真实作者](https://junan-junan.github.io/MergeReef/?home=1)　·　[中文指南](docs/zh.md)
 
 <!-- mergereef:begin -->
-[![This repository's actual authors in the sunset desert](.mergereef/reef.svg)](https://junan-junan.github.io/MergeReef/?home=1)
+
+[![MergeWild · JunAn-JuNan/MergeReef](.mergereef/reef.svg "@Enrilefty PR #4")](https://junan-junan.github.io/MergeReef/?home=1)
+
+[**PR authors · 合并作者**](https://junan-junan.github.io/MergeReef/?home=1&mode=pulls)
+
+[![@Enrilefty](.mergereef/animals/falcon.svg "@Enrilefty · PR #4")](https://github.com/Enrilefty "@Enrilefty · PR #4")
+
 <!-- mergereef:end -->
 
-This is MergeWild’s own author snapshot. **Click the picture** to open the interactive scene. Hover for names, click a linked animal to visit its GitHub profile, or tap the sand to call it over.
+Hover over a small animal above to see its author and PR numbers, or click it for their GitHub profile. **Click the landscape** for the interactive view of this repository. Try tapping the sand to call an animal over.
 
-上图使用本仓真实记录。GitHub 的 README 把整幅动画当作一张图片，点击进入互动页后，悬停看名字，点击动物访问作者主页。未关联 GitHub 的作者只显示记录。
+上方是本仓真实作者。悬停小动物可看作者和 PR 编号，点击前往 GitHub 主页。GitHub 把大图作为整张图片显示，点开后能逐只悬停、长按或用键盘选中动物。未关联 GitHub 的作者只显示记录。
 
 ## Explore the habitats · 逛逛其他场景
 

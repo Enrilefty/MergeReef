@@ -1,0 +1,38 @@
+/* Markdown links work on GitHub, even where SVG document interactions do not. */
+(function(root,factory) {
+  if(typeof module==='object' && module.exports) module.exports=factory(
+    require('./core.js'),require('./history.js'),require('./habitats.js'),require('./card.js'));
+  else root.ReefEmbeds=factory(root.ReefCore,root.ReefHistory,root.ReefHabitats,root.ReefCard);
+})(globalThis,(core,history,habitats,card)=>{
+  'use strict';
+  function create(data,items,options,viewer,prefix='') {
+    const {theme,pool,atlases,demo,bots,archive}=options;
+    const available=habitats.pool(items,theme,pool);
+    const people=core.school(data,bots);
+    if(data.commits && archive)history.withMerges(people,data.repo,archive);
+    // Include merged authors with no matching commit in the latest sample.
+    const merged=data.commits && archive?.repo.toLowerCase()===data.repo.toLowerCase()
+      ? core.school(history.asSample(archive,10),bots) : [];
+    const cast=merged.length ? merged : people;
+    const portraits=demo ? [] : cast.filter(p=>core.profile(p)).slice(0,12);
+    const files={};
+    const linked=portraits.map(who=>{
+      const {name,detail}=core.credit(who);
+      const item=habitats.pick(available,who,data.repo,options);
+      const title=name+(detail?' · '+detail:'');
+      const file='animals/'+item.id+'.svg';
+      files[file]??=card.portrait(item,atlases);
+      return '[!['+name+']('+prefix+file+' "'+title+'")]('+core.profile(who)+' "'+title+'")';
+    });
+    const alt=demo?'MergeWild · Demo':'MergeWild · '+data.repo;
+    const summary=portraits.slice(0,5).map(who=>{
+      const {name,detail}=core.credit(who);
+      return name+(detail?' '+detail:'');
+    }).join(' · ');
+    const picture='!['+alt+']('+prefix+'reef.svg'+(summary?' "'+summary+'"':'')+')';
+    const scene=viewer?'['+picture+']('+viewer+')':picture;
+    return {files,scene,linked,hasPRs:Boolean(data.pulls||merged.length),
+      markdown:[scene,linked.join(' ')].filter(Boolean).join('\n\n')};
+  }
+  return {create};
+});
