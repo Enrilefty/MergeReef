@@ -242,6 +242,50 @@ html:lang(en) h1{font-size:clamp(29px,3.35vw,46px);letter-spacing:-1.6px}
   .gallery{grid-template-columns:repeat(3,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.museum{padding:17px 22px;margin-top:15px;border-radius:18px;border:1px solid #b6c8bd;background:#fffef7d9}
+.museumHead,.shelfNav,.shelfFind,.starTokens,.keepsake{display:flex;align-items:center;gap:12px}
+.museumHead,.shelfNav{justify-content:space-between}
+.museumHead{margin-bottom:13px}
+.museumHead h2{font-size:18px}
+.museumHead .mini{color:var(--sea);flex-direction:row-reverse}
+.band{display:grid;grid-template-columns:minmax(160px,30%) minmax(110px,1fr) auto auto;align-items:center;gap:18px}
+.keepsake{overflow:hidden;justify-content:flex-start;text-align:left;border-radius:10px;min-width:0}
+.keepsake:hover strong{color:var(--sea);text-decoration:underline}
+.medal{width:51px;flex-shrink:0;background:#14375a;padding:9px;border-radius:11px;box-shadow:inset 0 -3px #0b2543}
+.keepsake>span+span{min-width:0}
+.keepsake strong,.keepsake small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.keepsake small{color:var(--soft);font-size:12px;margin-top:4px;font-weight:500}
+.serial,.shelfNav{font:600 13px var(--mono);white-space:nowrap;color:var(--soft)}
+.timeline{width:100%;accent-color:#008373;margin:0;height:32px}
+.caption,.museum p{color:var(--soft);font-size:13px;margin-top:12px}
+.shelfFind{flex-wrap:wrap;gap:8px}
+.shelfFind .field{width:150px;line-height:1.3}
+.shelfFind small{color:#ad3f24}
+.shelfNav{margin:13px 0}
+.shelfNav button{min-height:35px;padding:0 10px}
+.shelfGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;background:#123957;padding:12px;border-radius:12px;margin-bottom:15px}
+.shelfGrid button,.shelfGrid .void{display:grid;min-width:0;align-content:center;text-align:center;justify-items:center;font:600 12px var(--mono);background:#1c4d6e;color:white;border-radius:8px;padding:11px 1px;border:2px solid transparent;min-height:78px;overflow-wrap:anywhere}
+.shelfGrid button:hover,.shelfGrid button.found{border-color:#ffdb7f;background:#196885}
+.shelfGrid button svg{width:36px}
+.shelfGrid .void{color:#90b5c2;background:#0f304c}
+.starTokens{flex-wrap:wrap;gap:7px;margin-top:13px}
+.starToken{border:1px solid var(--line);padding:7px;border-radius:9px}
+.starToken[aria-pressed=true]{color:#552f17;background:#ffdb82;border-color:#eba33c}
+.starToken[aria-pressed=true] svg{fill:orange}
+@media(max-width:670px){
+ .museum{padding:14px}
+ .band{grid-template-columns:minmax(0,1fr) auto;gap:9px}
+ .timeline{grid-column:1;grid-row:2}
+ .band .pale{grid-column:2;grid-row:1;padding-inline:12px;min-height:36px}
+ .medal{width:43px}
+ .serial{font-size:11px;text-align:center}
+ .keepsake{gap:8px}
+ .keepsake strong{font-size:13px}
+ .keepsake small,.caption,.museum p{font-size:11px}
+ .shelfGrid{grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+ .shelfGrid button,.shelfGrid .void{min-height:68px;font-size:11px}
+ .shelfGrid button svg{width:30px}
+}
 </style>
 </head>
 <body>
@@ -808,12 +852,134 @@ html:lang(en) h1{font-size:clamp(29px,3.35vw,46px);letter-spacing:-1.6px}
 });
 
 ;
+/* Immutable addresses for merge mementos. PR numbers share a sequence with
+ * issues, so only non-empty shelves are displayed and their IDs may have gaps. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
+  else root.ReefHistory = factory(root.ReefCore);
+})(globalThis, core => {
+  'use strict';
+  const SLOTS = 12;
+  const VERSION = 'mergereef/history/1';
+  const GIFTS = ['shell', 'pearl', 'coral', 'starfish', 'crystal', 'chest'];
+
+  function place(number) {
+    if (!Number.isSafeInteger(number) || number < 1) throw new core.ReefError('invalidPull');
+    return { shelf: 1+Math.floor((number-1)/SLOTS), slot: (number-1)%SLOTS };
+  }
+
+  function gift(repo, number) {
+    const n = core.seed(repo + '/pull/' + number) % 100;
+    return GIFTS[n < 30 ? 0 : n < 52 ? 1 : n < 71 ? 2 : n < 87 ? 3 : n < 97 ? 4 : 5];
+  }
+
+  /** Keep no title, PR text, avatar or email. A deleted author still leaves a shell. */
+  function pack(repo, nodes) {
+    if (!Array.isArray(nodes)) throw new core.ReefError('invalidFile');
+    const unique = new Map();
+    for (const node of nodes) {
+      const { number, mergedAt, author } = node ?? {};
+      place(number);
+      if (typeof mergedAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(mergedAt) ||
+          !Number.isFinite(Date.parse(mergedAt))) throw new core.ReefError('invalidPull');
+      const login = author?.login ?? null;
+      if (login != null && (typeof login !== 'string' || !/^[A-Za-z0-9-]{1,39}(?:\[bot\])?$/.test(login))) {
+        throw new core.ReefError('invalidPull');
+      }
+      const row = [number, Date.parse(mergedAt), login, Number(author?.__typename === 'Bot' || !!node.bot)];
+      const prev = unique.get(number);
+      if (prev && prev[1] !== row[1]) throw new core.ReefError('conflict', number);
+      unique.set(number,row);
+    }
+    const rows = [...unique.values()].sort((a,b) => a[1]-b[1] || a[0]-b[0]);
+    return { format:VERSION, repo:core.slug(repo), rows };
+  }
+
+  function fromSample(data) {
+    return pack(data.repo, data.pulls.map(row => ({...row, author:{ login:row.author }})));
+  }
+
+  function open(archive) {
+    if (archive?.format !== VERSION || !Array.isArray(archive.rows)) throw new core.ReefError('invalidFile');
+    const repo = core.slug(archive.repo);
+    const shelves = new Map(), index = new Map();
+    const rows = [];
+    let last = 0;
+    for (const row of archive.rows) {
+      if (!Array.isArray(row) || row.length !== 4) throw new core.ReefError('invalidFile');
+      const [number, at, author, bot] = row;
+      const {shelf,slot} = place(number);
+      if (index.has(number) || !Number.isSafeInteger(at) || at < last || at >= 8640000000000000 ||
+          (author !== null && (typeof author !== 'string' || !/^[A-Za-z0-9-]{1,39}(?:\[bot\])?$/.test(author))) ||
+          ![0,1].includes(bot)) throw new core.ReefError('invalidFile');
+      const item = { number, at, author, bot:Boolean(bot), gift:gift(repo,number), shelf, slot, order:rows.length+1 };
+      last = at;
+      if (!shelves.has(shelf)) shelves.set(shelf, []);
+      shelves.get(shelf).push(item);
+      index.set(number,item);
+      rows.push(item);
+    }
+    return { repo, rows, shelves, find:n => index.get(n), page:n => shelves.get(n) || [] };
+  }
+
+  return { SLOTS, VERSION, GIFTS, place, gift, pack, open, fromSample };
+});
+
+;
+/* The mementos are built-in scene decorations. PR content supplies no artwork. */
+(function (root, factory) {
+  if(typeof module === 'object' && module.exports) module.exports=factory();
+  else root.ReefGifts=factory();
+})(globalThis,()=>{
+  'use strict';
+  const pixel = {
+    shell: ['331a49 ff827f ffb69c fff5c1 ce4772',[
+      '....1111....','..11433411..','.1434224341.','143243342341','134234432431',
+      '123243342321','152324423251','.1523223251.','..11522511..','...134431...','...111111...']],
+    pearl: ['191846 a98dfb 68d5ff fefefa 674db3',[
+      '....1111....','..11333411..','.1344444431.','134444444231','134444444321','134444433321',
+      '132443333521','.1323332251.','..12222551..','.1531111351.','..15522551..','...111111...']],
+    coral: ['402149 fd6974 ffa36d fff197 c8385b',[
+      '.....11.....','.11.141..11.','.14.131..14.','.122131.132.','..12231.12..','...1521221..',
+      '.11.15221.1.','14311521143.','.122222221..','...15251....','..1333311...','.155555551..']],
+    starfish: ['542339 ff8929 ffbd44 fff7ac e14717',[
+      '.....11.....','....1441....','....1331....','111122221111','143232232341','.1423223241.',
+      '..12233221..','..13222231..','.1322552231.','.1255115521.','.151....151.','.11......11.']],
+    crystal: ['201449 3e98ff 62f4ed fff5cf 7163ee',[
+      '.....1......','....141.....','...14331....','..1443321...','.11433321.1.','141433321131',
+      '131332225131','122332225321','.1232225521.','.115222551..','..15555551..','...111111...']],
+    chest: ['381e3c a64732 f6a441 fff38c 742940',[
+      '..11111111..','.1433333341.','142322223241','132322223231','111111111111','134444444431',
+      '133333333331','132234432231','132231132231','132233332231','133333333331','111111111111']]
+  };
+
+  function pixels(key, paint) {
+    const [palette, rows] = pixel[key];
+    const colors=palette.split(' ');
+    for(let y=0;y<rows.length;y++) {
+      for(let x=0;x<rows[y].length;x++){
+        const k=rows[y][x];
+        if(k!=='.')paint(x,y,'#'+colors[Number(k)-1]);
+      }
+    }
+  }
+
+  function svg(key) {
+    const groups=new Map();
+    pixels(key,(x,y,c)=>groups.set(c,(groups.get(c)||'')+'M'+x+' '+y+'h1v1h-1Z'));
+    return [...groups].map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('');
+  }
+  return {pixels,svg};
+});
+
+;
 /* Self-contained SVG for GitHub's image sandbox: no scripts, fonts or network. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'));
-  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses);
-})(globalThis, (core, species, poses) => {
+    module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'),
+      require('./history.js'), require('./gifts.js'));
+  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses,root.ReefHistory,root.ReefGifts);
+})(globalThis, (core, species, poses, history, gifts) => {
   'use strict';
   const THEMES = ['lagoon', 'twilight', 'abyss', 'lotus', 'arctic', 'ruins'];
   const PLANES = ['water','middle','near','edge'];
@@ -869,6 +1035,22 @@ html:lang(en) h1{font-size:clamp(29px,3.35vw,46px);letter-spacing:-1.6px}
       left -= count;
     }
     return slots;
+  }
+
+  function keepsakes(data, bots) {
+    if (!data.pulls) return '';
+    const recent=data.pulls.filter(row=>bots || !row.bot).slice(0,6).reverse();
+    return recent.map((row,i)=>{
+      const key=history.gift(data.repo,row.number);
+      const x=480+(i-(recent.length-1)/2)*45;
+      const y=350+Math.round(7*Math.sin(i*1.7));
+      return `<g transform="translate(${x} ${y})"><title>PR #${row.number}</title>
+        <ellipse cx="0" cy="17" rx="18" ry="4" fill="#091739" opacity=".74"/>
+        <g class="bob" style="animation-delay:${-i*.53}s">
+          <g transform="scale(2.5) translate(-6 -6)" shape-rendering="crispEdges">${gifts.svg(key)}</g>
+          <path class="glint" fill="#feffcd" d="M12 -23h2v4h3v2h-3v4h-2v-4h-3v-2h3Z"/>
+        </g></g>`;
+    }).join('');
   }
 
   function svg(data, items, background, options = {}) {
@@ -955,6 +1137,7 @@ ${plane('middle', 4)}
 ${bubbles.join('\n')}
 ${fish.filter((_,i)=>i%3!==1).join('\n')}
 ${plane('near', 5)}
+${keepsakes(data,options.bots)}
 ${fish.filter((_,i)=>i%3===1).join('\n')}
 ${plane('edge', 8)}
 <path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>
@@ -1000,80 +1183,6 @@ ${plane('edge', 8)}
     return config;
   }
   return { MODES,parse };
-});
-
-;
-/* Immutable addresses for merge mementos. PR numbers share a sequence with
- * issues, so only non-empty shelves are displayed and their IDs may have gaps. */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
-  else root.ReefHistory = factory(root.ReefCore);
-})(globalThis, core => {
-  'use strict';
-  const SLOTS = 12;
-  const VERSION = 'mergereef/history/1';
-  const GIFTS = ['shell', 'pearl', 'coral', 'starfish', 'crystal', 'chest'];
-
-  function place(number) {
-    if (!Number.isSafeInteger(number) || number < 1) throw new core.ReefError('invalidPull');
-    return { shelf: 1+Math.floor((number-1)/SLOTS), slot: (number-1)%SLOTS };
-  }
-
-  function gift(repo, number) {
-    const n = core.seed(repo + '/pull/' + number) % 100;
-    return GIFTS[n < 30 ? 0 : n < 52 ? 1 : n < 71 ? 2 : n < 87 ? 3 : n < 97 ? 4 : 5];
-  }
-
-  /** Keep no title, PR text, avatar or email. A deleted author still leaves a shell. */
-  function pack(repo, nodes) {
-    if (!Array.isArray(nodes)) throw new core.ReefError('invalidFile');
-    const unique = new Map();
-    for (const node of nodes) {
-      const { number, mergedAt, author } = node ?? {};
-      place(number);
-      if (typeof mergedAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(mergedAt) ||
-          !Number.isFinite(Date.parse(mergedAt))) throw new core.ReefError('invalidPull');
-      const login = author?.login ?? null;
-      if (login != null && (typeof login !== 'string' || !/^[A-Za-z0-9-]{1,39}(?:\[bot\])?$/.test(login))) {
-        throw new core.ReefError('invalidPull');
-      }
-      const row = [number, Date.parse(mergedAt), login, Number(author?.__typename === 'Bot' || !!node.bot)];
-      const prev = unique.get(number);
-      if (prev && prev[1] !== row[1]) throw new core.ReefError('conflict', number);
-      unique.set(number,row);
-    }
-    const rows = [...unique.values()].sort((a,b) => a[1]-b[1] || a[0]-b[0]);
-    return { format:VERSION, repo:core.slug(repo), rows };
-  }
-
-  function fromSample(data) {
-    return pack(data.repo, data.pulls.map(row => ({...row, author:{ login:row.author }})));
-  }
-
-  function open(archive) {
-    if (archive?.format !== VERSION || !Array.isArray(archive.rows)) throw new core.ReefError('invalidFile');
-    const repo = core.slug(archive.repo);
-    const shelves = new Map(), index = new Map();
-    const rows = [];
-    let last = 0;
-    for (const row of archive.rows) {
-      if (!Array.isArray(row) || row.length !== 4) throw new core.ReefError('invalidFile');
-      const [number, at, author, bot] = row;
-      const {shelf,slot} = place(number);
-      if (index.has(number) || !Number.isSafeInteger(at) || at < last || at >= 8640000000000000 ||
-          (author !== null && (typeof author !== 'string' || !/^[A-Za-z0-9-]{1,39}(?:\[bot\])?$/.test(author))) ||
-          ![0,1].includes(bot)) throw new core.ReefError('invalidFile');
-      const item = { number, at, author, bot:Boolean(bot), gift:gift(repo,number), shelf, slot, order:rows.length+1 };
-      last = at;
-      if (!shelves.has(shelf)) shelves.set(shelf, []);
-      shelves.get(shelf).push(item);
-      index.set(number,item);
-      rows.push(item);
-    }
-    return { repo, rows, shelves, find:n => index.get(n), page:n => shelves.get(n) || [] };
-  }
-
-  return { SLOTS, VERSION, GIFTS, place, gift, pack, open, fromSample };
 });
 
 ;
@@ -1163,7 +1272,7 @@ ${plane('edge', 8)}
 
   function drop(scene, x, y) {
     const { width, height } = scene;
-    const near = [...scene.fish].sort((a,b) =>
+    const near = scene.fish.filter(f=>!f.hidden).sort((a,b) =>
       Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y)).slice(0, 5);
     near.forEach((f, index) => {
       const s = Math.min(width*.09, 61);
@@ -1181,6 +1290,7 @@ ${plane('edge', 8)}
   function hit(scene, x, y) {
     let best, distance = Infinity;
     for (const f of scene.fish) {
+      if (f.hidden) continue;
       const fx = Math.max(22, 10*f.size), fy = Math.max(22, 7*f.size);
       const d = ((f.x-x)/fx)**2 + ((f.y-y)/fy)**2;
       if (d <= 1.1 && d < distance) { best = f; distance = d; }
@@ -1295,6 +1405,7 @@ ${plane('edge', 8)}
       });
       canvas.addEventListener('click', e => {
         const [x,y] = this.point(e);
+        if (controls.interact?.(x,y)) return;
         const f = motion.hit(this.scene,x,y);
         if (f) controls.select(f.person);
         else if (this.treasure(x,y)) controls.treasure();
@@ -1399,7 +1510,7 @@ ${plane('edge', 8)}
       layer('water',0);
       const drawDepth = n => {
         for (const f of fish) {
-          if (f === this.hovered || f.person === this.focus || f.layer!==n) continue;
+          if (f.hidden || f === this.hovered || f.person === this.focus || f.layer!==n) continue;
           this.actor(f,false);
         }
       };
@@ -1443,7 +1554,7 @@ ${plane('edge', 8)}
       }
       if (this.controls.overlay) this.controls.overlay(ctx,w,h,t);
       for (const f of fish) {
-        if (f === this.hovered || f.person === this.focus) this.actor(f,true);
+        if (!f.hidden && (f === this.hovered || f.person === this.focus)) this.actor(f,true);
       }
     }
 
@@ -1546,16 +1657,461 @@ window.ReefText = {
   saved:['开始下载','Download started'], snapHelp:['快照可能包含作者名、标题和提交编号，分享前请先检查。','Check the snapshot for author names, titles and identifiers before sharing.'],
   ownerHelp:['用配置复现选择。将 reef.config.json 放在 MergeReef 源码目录，运行下面的命令。','To reuse these settings, place reef.config.json in your MergeReef checkout and run the following command.'],
   gh:['读取公开仓库','Open a public repository'],
-  ghHelp:['输入 owner/repo 或 GitHub 主页地址。只有主动打开仓库时才会连接 GitHub API。也可以直接体验示例或本地 JSON。','Use owner/repo or a GitHub URL. The page contacts the GitHub API only when you request a public reef. Samples and imported snapshots work offline.'],
+  ghHelp:['输入 owner/repo 或 GitHub 主页地址。打开公开仓库或它的分享链接会访问 GitHub API。示例和本地 JSON 支持离线使用。','Use owner/repo or a GitHub URL. Public reefs and shared repository links contact the GitHub API. Samples and imported snapshots work offline.'],
   play:['试着点一下','Try it'],
   playHelp:['点击水面投喂。点动物看对应记录，点宝箱打开收藏。按 Esc 退出放大视图。每屏最多 24 只，翻页能找到其余成员。','Tap the water to feed a swimmer. Select one for its records or open the chest. Press Esc to exit the large view. Browse up to 24 creatures at a time.'],
-  share:['分享','Share'], refresh:['更新仓库展示','Refresh the README'],
+  share:['复制链接','Copy link'], refresh:['更新仓库展示','Refresh the README'],
   refreshHelp:['导出的 SVG 最多展示 15 组。数据更新后重新生成，或使用仓库主人保存的配置。不同阅读器可能只显示静态画面。','SVGs show up to 15 groups. Regenerate after changes or use a saved owner config. Some readers display a still frame.'],
   sample:['示例','DEMO'],localData:['离线','FILE'],live:['公开','LIVE'],first:['回到示例海域','Open the sample reef'],
   choose:['至少选一种动物。','Pick at least one animal.'],contributors:['查看名单','View roster'],
   fileMode:['离线快照只包含当前数据类型。打开公开仓库后可以切换。','This snapshot only includes one mode. Load a public reef to switch.'],
   configOnly:['公开仓库可以导出主人配置。示例和离线文件均可保存为快照。','Owner configs are available for public repositories. Examples and files can be saved as snapshots.'],
   helpLink:['源码与使用文档','Source & documentation']
+};
+
+;
+/* A postcard is a locally rendered PNG. Only validated names, identifiers
+ * and dates go on it. It never requests a remote image or user avatar. */
+window.ReefPostcard = function postcard(ui, row, repo, demo, name, sprite) {
+  'use strict';
+  const {tank, state, download, assets} = ui;
+  const pic = document.createElement('canvas');
+  pic.width=1200;
+  pic.height=800;
+  const pen=pic.getContext('2d');
+  const ink='#102e40', cream='#fffef1', teal='#08786f', mono='"Cascadia Mono",Consolas,monospace';
+  const t=(zh,en)=>state.lang==='zh'?zh:en;
+  const text=(value,x,y,size,color=ink,max=1040,font=mono)=>{
+    pen.fillStyle=color;pen.font='bold '+size+'px '+font;
+    let line=String(value);
+    if(pen.measureText(line).width>max) {
+      while(line && pen.measureText(line+'…').width>max)line=line.slice(0,-1);
+      line+='…';
+    }
+    pen.fillText(line,x,y);
+  };
+  const box=(x,y,w,h,c,r=18)=>{
+    pen.beginPath();pen.roundRect(x,y,w,h,r);pen.fillStyle=c;pen.fill();
+  };
+  const id = row.number?'PR #'+row.number:row.sha?'COMMIT '+row.sha.slice(0,8):'FORK';
+  const author = row.author ? (row.local?'':'@')+row.author : t('已注销用户','Deleted account');
+  pen.imageSmoothingEnabled=false;
+  box(0,0,1200,800,'#c2ebdb',0);
+  for(let i=0;i<1200;i+=20)for(let j=0;j<800;j+=20){
+    pen.fillStyle='#a1d3c4';pen.fillRect(i,j,3,3);
+  }
+  box(49,51,1104,710,ink,33);
+  box(46,42,1104,710,ink,33);
+  box(51,47,1094,700,cream,28);
+  text('MergeReef',88,113,43,teal);
+  text(demo?t('虚构示例  /  DEMO','FICTIONAL DEMO'):t('海底藏品  /  REEF LOG','COLLECTOR EDITION'),810,110,24,ink,300);
+  pen.save();
+  pen.beginPath();pen.roundRect(79,144,1038,374,14);pen.clip();
+  const frame = key=> {
+    const layer=tank.planes[key];
+    if(layer?.naturalWidth)pen.drawImage(layer,79,144,1038,374);
+  };
+  box(79,144,1038,374,'#144576');
+  frame('water');frame('middle');
+  for(let i=0;i<25;i++) {
+    pen.beginPath();pen.arc(120+(i*443)%922,175+(i*229)%300,2+i%6,0,2*Math.PI);
+    pen.lineWidth=2;pen.strokeStyle='#ffffff88';pen.stroke();
+  }
+  const swimmer=ReefSpecies.pick(ReefSpecies.pool(assets.animals,state.pool),row.author||id,repo);
+  pen.save();pen.translate(503,319);pen.scale(16,16);ReefTank.body(pen,swimmer,0);pen.restore();
+  frame('near');frame('edge');
+  pen.shadowColor='#fff89f';pen.shadowBlur=28;
+  pen.drawImage(sprite,736,274,108,108);
+  pen.shadowBlur=0;
+  for(const [x,y] of [[755,243],[844,270],[683,360]]){
+    pen.fillStyle='#fff9ad';pen.fillRect(x-12,y-3,24,6);pen.fillRect(x-3,y-12,6,24);
+  }
+  box(99,164,320,53,'#07182adc',10);text(id,118,201,28,'#f3fff6',285);
+  pen.restore();
+  text(author,85,592,46,ink,710);
+  text(repo,87,648,29,teal,705);
+  const address=row.number?t('第 '+row.shelf+' 区 / 第 '+(row.slot+1)+' 格',
+    'SHELF '+row.shelf+' / SLOT '+(row.slot+1)):t('海底纪念','REEF LOG');
+  text(address+'  ·  '+name,87,706,23,ink,690);
+  pen.strokeStyle='#9cbdb6';pen.setLineDash([9,9]);pen.lineWidth=3;
+  pen.beginPath();pen.moveTo(833,546);pen.lineTo(833,721);pen.stroke();
+  text(new Date(row.at).toISOString().slice(0,10),864,592,29,ink,237);
+  text(row.number?'MERGED':row.sha?'COMMITTED':'FORKED',864,644,31,teal,230);
+  text('UTC  ·  '+state.theme.toUpperCase(),864,705,21,'#4d6b6d',241);
+  pic.toBlob(blob=>{if(blob)download('mergereef-'+(row.number||row.sha?.slice(0,8)||'fork')+'.png',blob);});
+};
+
+;
+/* The public REST view is a sample. The optional archive is a complete
+ * build-time index and is never mixed into the competition counters. */
+window.ReefMuseum = function createMuseum(ui) {
+  'use strict';
+  const { $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast }=ui;
+  const core=ReefCore, history=ReefHistory, gifts=ReefGifts;
+  const archive=assets.archive?history.open(assets.archive):null;
+  const WHOLE=archive?.repo.toLowerCase();
+  const extra=$('extra');
+  const t=(zh,en)=>state.lang==='zh'?zh:en;
+  const names={
+    shell:['晚霞贝','Sunset shell'],pearl:['潮汐珍珠','Tide pearl'],coral:['鹿角珊瑚','Antler coral'],
+    starfish:['金砂海星','Gold starfish'],crystal:['深海水晶','Sea crystal'],chest:['沉船宝箱','Lost treasure']
+  };
+  let sample=null, items=[], selected=0, playing=false, timer=0, pins=[], buttons={}, startTime=-1;
+  let lastData=null, lastBots=false, mode='pulls', firstSeen=new Map();
+  const sprites={};
+
+  for(const key of history.GIFTS) {
+    const buffer=document.createElement('canvas');
+    buffer.width=buffer.height=12;
+    const ctx=buffer.getContext('2d');
+    gifts.pixels(key,(x,y,ink)=>{ctx.fillStyle=ink;ctx.fillRect(x,y,1,1);});
+    sprites[key]=buffer;
+  }
+
+  function glyph(key) {
+    const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    node.setAttribute('viewBox','0 0 12 12');
+    node.setAttribute('class','pixel');
+    node.setAttribute('aria-hidden','true');
+    node.innerHTML=gifts.svg(key);
+    return node;
+  }
+  function label(id) {return t(...names[id]);}
+  function ref(row) {return row.number?'#'+row.number:row.sha?.slice(0,7)||row.fork;}
+  function date(row) {return new Date(row.at).toISOString().slice(0,10);}
+  function url(row,repo) {
+    return 'https://github.com/'+(row.fork||repo+(row.sha?'/commit/'+row.sha:'/pull/'+row.number));
+  }
+  function showName(row){
+    return row.author?(row.local?'':'@')+row.author:t('已注销用户','Deleted user');
+  }
+  function stop() {
+    playing=false;
+    clearTimeout(timer);
+    if(buttons.play) {
+      buttons.play.replaceChildren(icon('play'),t('回放','Replay'));
+      buttons.play.setAttribute('aria-pressed','false');
+    }
+  }
+  function play() {
+    if(playing){stop();return;}
+    if(tank.paused)ui.pause(false);
+    playing=true;
+    if(selected>=items.length-1)seek(0);
+    buttons.play.replaceChildren(icon('pause'),t('暂停','Pause'));
+    buttons.play.setAttribute('aria-pressed','true');
+    const advance=()=>{
+      if(!playing)return;
+      if(selected>=items.length-1){stop();return;}
+      seek(selected+1);
+      timer=setTimeout(advance,Math.max(320,Math.min(1450,20000/items.length)));
+    };
+    timer=setTimeout(advance,720);
+  }
+  function spotlight(row) {
+    const who=state.people.find(person=>person.author===row.author&&!!person.local===!!row.local);
+    if(!who)return;
+    const i=state.people.indexOf(who);
+    const page=Math.floor(i/ReefMotion.LIMIT);
+    if(state.page!==page) {
+      state.page=page;
+      ui.stage(true);
+    }
+    tank.focus=who;
+  }
+
+  function seek(i,fromInput=false) {
+    if(!items.length)return;
+    if(fromInput)stop();
+    selected=Math.max(0,Math.min(items.length-1,i));
+    const row=items[selected];
+    buttons.slider.value=String(selected);
+    buttons.slider.setAttribute('aria-valuetext',ref(row)+' · '+showName(row));
+    buttons.count.textContent=(selected+1)+' / '+items.length;
+    buttons.chip.replaceChildren(glyph(row.gift));
+    buttons.who.textContent=ref(row)+' · '+showName(row);
+    buttons.when.textContent=date(row)+'  /  '+label(row.gift);
+    buttons.record.title=buttons.who.textContent;
+    buttons.record.setAttribute('aria-label',buttons.who.textContent);
+    buttons.record.onclick=()=>{stop();show(row);};
+    startTime=tank.scene.time;
+    if(fromInput || playing)spotlight(row);
+    for(const f of tank.scene.fish){
+      const first=firstSeen.get((f.person.local?'git:':'')+f.person.author);
+      f.hidden=first!==undefined && first>selected;
+    }
+    if (selected===items.length-1 && !playing && !fromInput) tank.focus=null;
+    tank.draw();
+  }
+
+  function refresh() {
+    if(lastData!==state.data || state.bots!==lastBots) {
+      stop();
+      lastData=state.data;
+      lastBots=state.bots;
+      mode=core.kind(state.data);
+      const rows=core.records(state.data).filter(r=>state.bots||!r.bot);
+      sample=mode==='pulls'?history.fromSample({...state.data,pulls:rows}):null;
+      items=sample ? history.open(sample).rows : rows.map((row,i)=>({...row,
+        at:Date.parse(row.committedAt||row.createdAt),gift:history.GIFTS[
+          core.seed(row.sha||row.fork)%history.GIFTS.length], order:rows.length-i})).sort((a,b)=>a.at-b.at);
+      selected=Math.max(0,items.length-1);
+      firstSeen=new Map();
+      for(const [idx,row] of items.entries()) {
+        const key=(row.local?'git:':'')+row.author;
+        if(!firstSeen.has(key))firstSeen.set(key,idx);
+      }
+    }
+    stop();
+    extra.replaceChildren();
+    pins=[];
+    buttons={};
+    if(!items.length){
+      if(mode==='stars' && state.data.stars>0) starsPanel();
+      tank.draw();
+      return;
+    }
+    const panel=el('section','museum');
+    const head=el('div','museumHead');
+    const headings={
+      pulls:t('合并收藏馆','Merge collection'),commits:t('提交时间线','Commit timeline'),
+      forks:t('分叉航线','Fork routes')
+    };
+    const heading=el('h2','',headings[mode]);
+    const view=button(mode==='pulls'?t('打开收藏柜','Browse keepsakes'):tr('profiles'),open,'mini','right');
+    view.id='shelf';
+    head.append(heading,view);
+    const band=el('div','band');
+    const record=button('',()=>{},'keepsake');
+    record.id='memento';
+    const chip=el('span','medal');
+    const who=el('strong'),when=el('small');
+    const desc=el('span');
+    desc.append(who,when);
+    record.append(chip,desc);
+    const range=el('input','timeline');
+    range.type='range';
+    range.min='0';
+    range.max=String(items.length-1);
+    range.step='1';
+    range.disabled=items.length<2;
+    range.setAttribute('aria-label',heading.textContent);
+    range.oninput=()=>seek(Number(range.value),true);
+    const count=el('span','serial');
+    const start=button('',play,'pale','play');
+    start.id='replay';
+    start.disabled=items.length<2;
+    buttons={chip,record,who,when,count,slider:range,play:start};
+    band.append(record,range,count,start);
+    panel.append(head,band);
+    if(mode==='pulls')panel.append(el('p','caption',
+      t('点击海底纪念物查看来源。拖动时间线，看看新成员何时加入。','Tap a keepsake or scrub through the merges to see when each swimmer joined.')));
+    extra.append(panel);
+    stop();
+    seek(selected);
+  }
+
+  function paint(ctx,w,h,time) {
+    pins=[];
+    if(mode==='stars'){paintStars(ctx,w,h,time);return;}
+    if(!items.length)return;
+    const small=w<1.55*h;
+    const max=small?4:6;
+    const list=items.slice(Math.max(0,selected-max+1),selected+1);
+    const scale=small?Math.min(2,w/162):Math.min(3,w/342);
+    const gap=scale*17;
+    list.forEach((row,i)=>{
+      const current=i===list.length-1;
+      const x=Math.round(w*.485+(i-(list.length-1)/2)*gap);
+      const floor=h*(small ? .803 : .858)+Math.sin(i*1.78)*4;
+      const age=Math.max(0,time-startTime);
+      const lift=current && !tank.paused ? Math.max(0,1-age/.93)**2*h*.55 : 0;
+      const y=Math.round(floor+Math.sin(2*time+row.order)*3-lift);
+      const z=scale*(current?1.13:.9);
+      ctx.save();
+      ctx.fillStyle='#07183490';
+      ctx.beginPath();
+      ctx.ellipse(x,floor+z*7,z*7,z*1.7,0,0,Math.PI*2);
+      ctx.fill();
+      if(current) {
+        ctx.shadowColor='#fff6ae';ctx.shadowBlur=12;
+        ctx.fillStyle='#fff39a';
+        ctx.fillRect(x+z*4,y-z*10,2,8);
+        ctx.fillRect(x+z*4-3,y-z*10+3,8,2);
+      }
+      ctx.drawImage(sprites[row.gift],x-z*6,y-z*6,z*12,z*12);
+      ctx.restore();
+      pins.push({x,y,rad:Math.max(16,z*7),row});
+    });
+  }
+  function click(x,y) {
+    if(mode==='stars')return collect(x,y);
+    const item=pins.find(pin=>Math.hypot(x-pin.x,y-pin.y)<pin.rad);
+    if(!item)return false;
+    stop();
+    show(item.row);
+    return true;
+  }
+
+  function open(){
+    stop();
+    if(!sample||!items.length){ui.roster();return;}
+    const map=history.open(sample);
+    shelf(map,items[selected]?.shelf,false);
+  }
+
+  function shelf(map,at,full) {
+    const keys=[...map.shelves.keys()].sort((a,b)=>a-b);
+    let i=Math.max(0,keys.indexOf(at));
+    dialog(t('合并收藏柜','Merge collection'),true);
+    const text=full ? t('发布时的全量合并档案，含机器人和已注销作者。','All merges at publication, including bots and deleted authors.'):
+      state.source==='demo'?tr('demoNote'):t('当前快照中的 PR。编号与 Issue 共用，未占用的位置留空。','PRs in this sample. Gaps can be issues or PRs outside this view.');
+    add(p(text));
+    if(!map.rows.length)return;
+    const nav=el('div','shelfNav');
+    const prev=button('',()=>{i--;draw();},'pale','left');
+    const next=button('',()=>{i++;draw();},'pale','right');
+    prev.setAttribute('aria-label',tr('prev'));next.setAttribute('aria-label',tr('next'));
+    const heading=el('strong');
+    const lookup=el('input','field');
+    lookup.placeholder=t('查 PR 号','PR number');
+    lookup.setAttribute('aria-label',lookup.placeholder);
+    lookup.inputMode='numeric';
+    const message=el('small');
+    const grid=el('div','shelfGrid');
+    const search=()=>{
+      const number=Number(lookup.value.trim().replace(/^#/,''));
+      const row=map.find(number);
+      if(!row){message.textContent=tr('emptySearch');return;}
+      i=keys.indexOf(row.shelf);draw();
+      const b=grid.querySelector('[data-pr="'+number+'"]');
+      b.focus();b.classList.add('found');
+    };
+    lookup.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
+    const find=button(t('定位','Find'),search,'ink');
+    const tools=el('div','shelfFind');
+    tools.append(lookup,find,message);
+    function draw(){
+      prev.disabled=i===0;next.disabled=i===keys.length-1;
+      message.textContent='';
+      const key=keys[i];
+      const rows=map.page(key);
+      heading.textContent=t('第 '+key+' 区','Shelf '+key)+' · '+(i+1)+' / '+keys.length;
+      grid.replaceChildren();
+      for(let slot=0;slot<history.SLOTS;slot++){
+        const row=rows.find(v=>v.slot===slot);
+        if(!row){
+          const empty=el('span','void','·');
+          empty.setAttribute('aria-hidden','true');
+          grid.append(empty);continue;
+        }
+        const b=button(ref(row),()=>show(row,map,full));
+        b.prepend(glyph(row.gift));
+        b.title=label(row.gift)+' · '+showName(row);
+        b.dataset.pr=String(row.number);
+        grid.append(b);
+      }
+    }
+    nav.append(prev,heading,next);
+    add(tools,nav,grid);
+    if(!full && state.source==='public' && WHOLE===map.repo.toLowerCase() && archive.rows.length){
+      add(button(t('查看发布存档','Published archive'),()=>shelf(archive,archive.rows.at(-1)?.shelf,true),'pale'));
+    }
+    draw();
+  }
+
+  function show(row,map,full=false) {
+    const repo=map?.repo||state.data.repo;
+    const fromDemo=!full&&state.source==='demo';
+    dialog(label(row.gift)+' · '+ref(row));
+    const title=el('div','detail');
+    const text=el('div');
+    text.append(el('strong','',showName(row)),el('small','',repo),el('small','',date(row)+' UTC'));
+    title.append(glyph(row.gift),text);
+    add(title);
+    if(row.number)add(p(t('固定位置 · 第 '+row.shelf+' 区，第 '+(row.slot+1)+' 格',
+      'Permanent position · Shelf '+row.shelf+' / Slot '+(row.slot+1))));
+    const detail=state.data.pulls?.find(pr=>pr.number===row.number);
+    if(row.title||detail?.title)add(p(row.title||detail.title));
+    if(fromDemo)add(p(tr('demoNote')));
+    const actions=el('div','actions');
+    if(!fromDemo)actions.append(link(tr('sourceCode'),url(row,repo),'outline'));
+    if(row.number)actions.append(button(t('返回收藏柜','Collection'),()=>{
+      shelf(map||history.open(sample),row.shelf,full);
+    },'pale','left'));
+    if(ui.postcard)actions.append(button(t('保存纪念卡','Save postcard'),()=>ui.postcard(row,repo,fromDemo,
+      label(row.gift),sprites[row.gift]),'primary','download'));
+    add(actions);
+  }
+  function personActions(actions,who){
+    if(mode!=='pulls')return;
+    const row=items.findLast(r=>r.author.toLowerCase()===who.author.toLowerCase());
+    if(row)actions.append(button(t('我的纪念物','My keepsake'),()=>show(row),'primary'));
+  }
+
+  // Stars represent ranges, not named users. Each group has a corresponding light.
+  let lit=new Set(), counter, groupPins=[];
+  function starsPanel(){
+    lit=new Set();
+    const panel=el('section','museum');
+    const head=el('div','museumHead');
+    counter=el('strong','serial');
+    head.append(el('h2','',t('点亮星海','Light the sea')),counter);
+    const row=el('div','starTokens');
+    for(const [i,who] of state.people.entries()){
+      const b=button('',()=>light(i),'starToken','star');
+      b.title=who.author+' · '+unitStars(who.weight);
+      b.setAttribute('aria-label',b.title);
+      b.setAttribute('aria-pressed','false');
+      row.append(b);
+    }
+    const restart=button(tr('reset'),()=>{starsPanel();tank.draw();},'mini');
+    row.append(restart);
+    panel.append(head,p(t('点击水中的星光或下方星星，每颗代表一组真实数量。','Tap the glints in the water or stars below. Each marks a group of stars.')),row);
+    extra.replaceChildren(panel);
+    tally();
+  }
+  function unitStars(n) {return n.toLocaleString()+' '+(state.lang==='en'&&n===1?'star':tr('stars'));}
+  function tally(){
+    if(!counter)return;
+    const n=[...lit].reduce((sum,i)=>sum+state.people[i].weight,0);
+    counter.textContent=n.toLocaleString()+' / '+unitStars(state.data.stars);
+  }
+  function light(i){
+    if(lit.has(i))return;
+    lit.add(i);
+    const node=document.querySelectorAll('.starToken')[i];
+    node?.setAttribute('aria-pressed','true');
+    tally();
+    if(lit.size===state.people.length)toast(t('星海已点亮！','The reef is aglow!'));
+    tank.draw();
+  }
+  function paintStars(ctx,w,h,time) {
+    groupPins=[];
+    const n=state.people.length;
+    for(let i=0;i<n;i++){
+      const x=w*(.1+.8*((i*17+3)%n+.5)/n);
+      const y=h*(.20+.54*((i*13+3)%17)/17)+Math.sin(time+i)*5;
+      const active=lit.has(i);
+      const s=active?10:6;
+      ctx.save();
+      ctx.fillStyle=active?'#fff29e':'#d1fcff';
+      ctx.shadowColor=active?'#ffe16b':'#8feaff';
+      ctx.shadowBlur=active?20:8;
+      ctx.fillRect(x-s,y-1,s*2,3);ctx.fillRect(x-1,y-s,3,s*2);
+      ctx.fillRect(x-3,y-3,7,7);
+      ctx.restore();
+      groupPins.push({x,y,i});
+    }
+  }
+  function collect(x,y){
+    const p=groupPins.find(a=>!lit.has(a.i)&&Math.hypot(x-a.x,y-a.y)<17);
+    if(!p)return false;
+    light(p.i);
+    return true;
+  }
+
+  return {refresh,paint,click,open,personActions,stop};
 };
 
 ;
@@ -1653,10 +2209,12 @@ window.ReefText = {
 
   const tank = new ReefTank.Tank($('sea'), {
     pause, select:details, treasure:()=>museum ? museum.open() : roster(),
+    interact:(x,y)=>museum?.click(x,y),
     overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
   });
   let museum=null;
   function pause(value) {
+    if(value) museum?.stop();
     tank.paused=value;
     tank.refresh();
     $('pause').replaceChildren(icon(value?'play':'pause'));
@@ -1665,7 +2223,7 @@ window.ReefText = {
     $('hint').textContent=tr(value?'still':'hint');
   }
 
-  function stage() {
+  function stage(skipMuseum=false) {
     const {data,people,page,source,meta,theme}=state;
     const kind=core.kind(data);
     const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
@@ -1678,7 +2236,7 @@ window.ReefText = {
     $('note').textContent = [
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
       meta.fallback ? tr('fallback'):'',
-      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+'. ':'',
+      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+(state.lang==='zh'?'。':'. '):'',
       meta.hasMore?tr('partial'):''
     ].filter(Boolean).join(' ');
     const pages=Math.ceil(people.length/MAX);
@@ -1694,9 +2252,10 @@ window.ReefText = {
     for (const b of document.querySelectorAll('[data-mode]')) on(b,kind===b.dataset.mode);
     for (const b of $('scenes').children) on(b,b.dataset.scene===theme);
     tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme});
-    museum?.refresh();
+    if(!skipMuseum) museum?.refresh();
   }
   function setData(data,source,meta={}) {
+    tank.focus=null;
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
     stage();
   }
@@ -1733,6 +2292,7 @@ window.ReefText = {
       cancel();
       $('repo').value=result.data.repo;
       setData(result.data,'public',result);
+      return true;
     } catch (err) {
       if(job!==request)return;
       cancel();
@@ -1814,6 +2374,7 @@ window.ReefText = {
   }
 
   function details(who) {
+    museum?.stop();
     dialog(personName(who));
     tank.focus=who;
     tank.draw();
@@ -1950,12 +2511,18 @@ window.ReefText = {
     const code=el('textarea','code');
     code.readOnly=true;
     code.setAttribute('aria-label','Markdown');
-    code.value='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const caption='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const interactive=shareURL();
+    code.value=interactive?'['+caption+']('+interactive+')':caption;
     const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
     const actions=el('div','actions');
     actions.append(button('reef.svg',()=>download('reef.svg',
       card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,demo:state.source==='demo'}),
       'image/svg+xml'),'primary','download'),copyButton);
+    if(interactive) {
+      const share=button(tr('share'),()=>copyValue(interactive,share),'pale','share');
+      actions.append(share);
+    }
     add(p(tr('exportHelp')),code,actions,el('h3','',tr('snapshot')),p(tr('snapHelp')),
       button('reef.json',()=>download('reef.json',JSON.stringify(data,null,2)+'\n','application/json'),'pale','download'));
     if(state.source==='public'){
@@ -1966,6 +2533,41 @@ window.ReefText = {
         JSON.stringify(preset,null,2)+'\n','application/json'),'pale','download'));
       add(row);
     } else add(p(tr('configOnly')));
+  }
+
+  // Keep share links small. Local files, arbitrary author names and raw titles
+  // never enter the URL. Only a validated public slug can cause a request.
+  function shareURL() {
+    if(state.source==='file')return null;
+    const base=new URL('https://junan-junan.github.io/MergeReef/');
+    if(location.protocol==='https:' && !location.search.includes('preview=')) {
+      base.host=location.host;
+      base.pathname=location.pathname;
+    }
+    if(state.source==='public')base.searchParams.set('repo',state.data.repo);
+    base.searchParams.set('mode',core.kind(state.data));
+    base.searchParams.set('theme',state.theme);
+    base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
+    if(state.bots)base.searchParams.set('bots','1');
+    return base.href;
+  }
+
+  async function start() {
+    const query=new URLSearchParams(location.search);
+    const theme=query.get('theme');
+    const mode=query.get('mode')||'auto';
+    const animals=query.get('pool');
+    if(card.THEMES.includes(theme))state.theme=theme;
+    if(animals && animals.length<1200) {
+      const ids=Object.hasOwn(species.POOLS,animals)||animals==='all'?animals:animals.split(',');
+      try {species.pool(assets.animals,ids);state.pool=ids;} catch { /* use the safe preset */ }
+    }
+    state.bots=query.get('bots')==='1';
+    state.people=core.school(state.data);
+    language();
+    if(!ReefConfig.MODES.includes(mode))return;
+    if(query.has('repo'))await load(query.get('repo'),mode);
+    else if(mode!=='auto')localDemo(mode);
   }
 
   function zoom(){
@@ -2018,8 +2620,10 @@ window.ReefText = {
     if(e.key==='Escape'&&!$('dialog').open&&$('tankBox').classList.contains('solo'))zoom();
   });
 
-  state.people=core.school(state.data);
-  language();
+  const postcard=(...args)=>ReefPostcard({tank,state,download,assets},...args);
+  museum=ReefMuseum({ $,state,assets,tank,el,button,icon,link,add,p,dialog,tr,details,close,download,toast,
+    stage,roster,pause,postcard });
+  start();
 })();
 </script>
 </body>
