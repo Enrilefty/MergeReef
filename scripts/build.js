@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const base = path.resolve(__dirname,'..');
+const read = file => fs.readFileSync(path.resolve(base,file),'utf8');
+const card = require('../src/card.js');
+const core = require('../src/core.js');
+const species = require('../src/species.js');
+const config = require('../src/config.js');
+const history = require('../src/history.js');
+const catalog = require('./catalog.js');
+const { background } = require('./export.js');
+
+function build(options = {}) {
+  const animals = catalog();
+  const owner = config.parse(JSON.parse(read('reef.config.json')),animals);
+  const demo = core.parseFile(read('examples/tidepool.json'));
+  const scenes = {};
+  for(const theme of card.THEMES) {
+    for (const small of [false,true]) scenes[theme+(small?'-small':'')] = background(theme,small);
+  }
+  const archive = options.archive ? JSON.parse(fs.readFileSync(options.archive,'utf8')) : null;
+  if (archive && history.open(archive).repo !== owner.repo) throw new Error('Wrong repository archive.');
+  const assets = { animals,owner,scenes,demo,archive };
+  const icon = species.pool(animals,['tangerine'])[0];
+  const favicon = 'data:image/svg+xml;base64,'+Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 14" shape-rendering="crispEdges">'+
+    card.sprite(icon)+'</svg>').toString('base64');
+  const js = ['src/core','src/species','src/github','src/poses','src/card','src/config','src/history',
+    'src/motion','src/tank','web/icons','web/text','web/app'].map(f=>read(f+'.js')).join('\n;\n');
+  const serialized = JSON.stringify(assets).replaceAll('<','\\u003c');
+  const html = read('web/template.html')
+    .replace('__ICON__',()=>favicon)
+    .replace('/*__STYLE__*/',()=>read('web/reef.css'))
+    .replace('/*__DATA__*/',()=> 'window.ReefAssets='+serialized+';')
+    .replace('/*__JS__*/',()=>js);
+  const dir = options.out || path.resolve(base,'out/site');
+  fs.mkdirSync(dir,{recursive:true});
+  fs.writeFileSync(path.join(dir,'index.html'),html);
+  return Buffer.byteLength(html);
+}
+
+if(require.main===module) {
+  const bytes = build({archive:process.argv[2]});
+  console.log('Built out/site/index.html ·',bytes,'bytes');
+}
+module.exports = {build};

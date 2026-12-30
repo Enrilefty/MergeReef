@@ -1,0 +1,124 @@
+"""Optional UI smoke tests. Install playwright and its Chromium, then npm run build."""
+import json
+import sys
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+url = sys.argv[1] if len(sys.argv) > 1 else (root / 'out/site/index.html').as_uri()
+
+
+def fake_api(route):
+    path = route.request.url.split('?')[0]
+    repo = 'example/clams'
+    if 'bad/' in path:
+        return route.fulfill(status=404, json={'message':'Not Found'})
+    if 'limited/' in path:
+        return route.fulfill(status=403, json={'message':'Rate limited'})
+    if path.endswith('/pulls'):
+        rows = [{'number':i+1,'state':'closed','user':{'login':f'fin{i+1}'},
+                 'merged_at':'2026-02-23T00:00:00Z','title':'A <b>literal</b> title & emojis 🐚'}
+                for i in range(51)]
+        if 'empty/' in path:
+            rows = []
+    elif path.endswith('/commits'):
+        rows = [{'sha':'a'*40,'author':{'login':'kelp'},'commit':{
+            'author':{'date':'2026-01-01T01:00:00Z','name':'kelp'},'message':'Make it swim'}}]
+    elif path.endswith('/forks'):
+        rows = [{'owner':{'login':'example'},'full_name':repo,'created_at':'2026-02-03T00:00:00Z'}]
+    else:
+        rows = {'stargazers_count':829}
+    return route.fulfill(json=rows, headers={'Access-Control-Allow-Origin':'*'})
+
+
+def run(browser, folder, width, lang):
+    page = browser.new_page(viewport={'width':width,'height':900},locale=lang,accept_downloads=True)
+    page.set_default_timeout(5000)
+    errors = []
+    page.on('pageerror',lambda event:errors.append(str(event)))
+    page.route('https://api.github.com/**',fake_api)
+    page.goto(url)
+    page.wait_for_function("document.getElementById('sea').width > 200")
+    assert page.locator('#sea').bounding_box()['width'] < width
+    assert page.evaluate('document.body.scrollWidth === innerWidth')
+    page.click('#pause')
+    page.click('#labels')
+    page.click('#expand')
+    assert 'solo' in page.locator('#tankBox').get_attribute('class')
+    page.keyboard.press('Escape')
+    page.click('#pause')
+    for scene in ['abyss','arctic','ruins','lotus','twilight','lagoon']:
+        page.click(f'[data-scene="{scene}"]')
+        assert page.locator(f'[data-scene="{scene}"]').get_attribute('aria-pressed')=='true'
+    for mode in ['forks','stars','commits','pulls']:
+        page.click(f'[data-mode="{mode}"]')
+        assert page.locator(f'[data-mode="{mode}"]').get_attribute('aria-pressed')=='true'
+    page.click('#animals')
+    assert page.locator('.gallery button').count() >= 24
+    page.click('[data-pool="polar"]')
+    page.click('#dialog .primary')
+    assert page.text_content('#animalCount')=='8'
+    page.click('#people')
+    page.fill('input[type="search"]','soda')
+    page.click('.list button')
+    assert '@soda' in page.text_content('#dialogTitle')
+    assert not page.locator('.records a').count()
+    page.click('#close')
+    page.click('#lang')
+    page.click('#guide')
+    page.click('#close')
+    page.click('#lang')
+    page.fill('#repo','example/clams')
+    page.click('#load')
+    page.wait_for_selector('#pageControls')
+    page.click('#next')
+    assert '2 / 3' in page.text_content('#pageNumber')
+    page.click('#people')
+    page.locator('.list button').first.click()
+    assert page.locator('.records b').count()==0
+    assert '<b>literal</b>' in page.text_content('.records')
+    assert page.locator('.records a').first.get_attribute('href').startswith('https://github.com/example/clams/pull/')
+    page.click('#close')
+    for mode, count in [('forks',1),('stars',829),('commits',1)]:
+        page.click(f'[data-mode="{mode}"]')
+        page.wait_for_selector(f'[data-mode="{mode}"][aria-pressed="true"]')
+        assert str(count) in page.text_content('#stats')
+    page.click('#export')
+    for name in ['reef.svg','reef.json','reef.config.json']:
+        with page.expect_download() as download:
+            page.get_by_role('button',name=name,exact=True).click()
+        dest = folder / name
+        download.value.save_as(dest)
+        if name=='reef.svg':
+            assert '1 COMMIT AUTHOR' in dest.read_text(encoding='utf-8')
+        else:
+            assert json.loads(dest.read_text(encoding='utf-8'))['repo']=='example/clams'
+    page.click('#close')
+    page.click('#demo')
+    page.set_input_files('#json',folder/'reef.json')
+    page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
+    with page.expect_download() as download:
+        page.click('#photo')
+    download.value.save_as(folder/'photo.png')
+    assert (folder/'photo.png').stat().st_size>5000
+    for repo in ['bad/repo','limited/repo','http://invalid.dev/test']:
+        page.fill('#repo',repo)
+        page.click('#load')
+        page.wait_for_selector('#feedback')
+        assert page.text_content('#repoLabel')=='example/clams'
+    page.fill('#repo','empty/reef')
+    page.click('#load')
+    page.wait_for_function("document.getElementById('repoLabel').textContent==='empty/reef'")
+    assert page.locator('[data-mode="commits"]').get_attribute('aria-pressed')=='true'
+    assert not errors, errors
+    print(width,lang,'OK')
+    page.close()
+
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for width,lang in [(1366,'zh-CN'),(390,'en-US'),(320,'zh-CN')]:
+            run(browser, Path(tmp), width,lang)
+        browser.close()

@@ -1,0 +1,23 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const vm=require('node:vm');
+const {build}=require('../scripts/build.js');
+
+test('standalone page bundles all assets with no external scripts', t=>{
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'mergereef-build-'));
+  t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
+  const bytes=build({out});
+  assert.ok(bytes<2_000_000);
+  const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
+  assert.doesNotMatch(html,/<script[^>]+src=|\/\*__\w+__\*\/|__ICON__/);
+  const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
+  assert.equal(scripts.length,2);
+  for (const [,js] of scripts) new vm.Script(js);
+  assert.equal((html.match(/data:image\/png;base64/g)||[]).length,48);
+  const ids=[...html.matchAll(/ id="([a-zA-Z0-9-]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+});

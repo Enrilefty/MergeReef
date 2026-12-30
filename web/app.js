@@ -1,0 +1,462 @@
+/* Standalone browser entry. All owner assets are bundled at build time. */
+(() => {
+  'use strict';
+  const core = window.ReefCore, species = window.ReefSpecies, card = window.ReefCard;
+  const assets = window.ReefAssets, copy = window.ReefText;
+  const $ = id => document.getElementById(id);
+  const icon = name => {
+    const i = document.createElement('i');
+    i.innerHTML = ReefIcons.draw(name);
+    return i;
+  };
+  const el = (name,cls='',text='') => {
+    const item = document.createElement(name);
+    if(cls) item.className=cls;
+    if(text !== '') item.textContent=text;
+    return item;
+  };
+  const button = (label,callback,cls='',symbol) => {
+    const b=el('button',cls,label);
+    b.type='button';
+    if(symbol) b.prepend(icon(symbol));
+    b.addEventListener('click',callback);
+    return b;
+  };
+  const link = (label,href,cls='') => {
+    const a=el('a',cls,label);
+    a.href=href;
+    a.target='_blank';
+    a.rel='noopener noreferrer';
+    return a;
+  };
+  const state = {
+    lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',
+    source:'demo', data:assets.demo, meta:{}, theme:assets.owner.theme, pool:assets.owner.pool,
+    bots:false, pages:1, page:0, people:[], active:null
+  };
+  const tr = key => copy[key]?.[state.lang==='zh'?0:1] ?? key;
+  const fmt = n => n.toLocaleString(state.lang==='zh'?'zh-CN':'en-US');
+  const unit = (num,key) => fmt(num)+' '+(state.lang==='en' && num===1 ? tr(key).replace(/s$/,'') : tr(key));
+  const add = (...nodes) => $('dialogBody').append(...nodes);
+  const p = text => el('p','',text);
+  const title = (node,key) => {
+    node.title=tr(key);
+    node.setAttribute('aria-label',tr(key));
+  };
+  const on = (node,yes) => node.setAttribute('aria-pressed',String(yes));
+  const art = (item,cls='pixel') => {
+    const pic = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    pic.setAttribute('viewBox','0 0 20 14');
+    pic.setAttribute('class',cls);
+    pic.setAttribute('aria-hidden','true');
+    pic.innerHTML=card.sprite(item);
+    return pic;
+  };
+  const pool = () => species.pool(assets.animals,state.pool);
+  const creature = person => species.pick(pool(),person.author,state.data.repo);
+  const personName = who => (who.local || who.star ? '' : '@')+who.author;
+  const repoURL = () => 'https://github.com/'+state.data.repo;
+  const project = 'https://github.com/JunAn-JuNan/MergeReef';
+  const MAX = ReefMotion.LIMIT;
+  let notice, request;
+
+  function toast(text) {
+    clearTimeout(notice);
+    $('toast').textContent=text;
+    $('toast').hidden=false;
+    notice=setTimeout(()=>$('toast').hidden=true,2600);
+  }
+  function feedback(key) {
+    $('feedback').hidden=!key;
+    $('feedback').textContent=key ? tr(key):'';
+  }
+  function dialog(label,wide=false) {
+    $('dialogTitle').textContent=label;
+    $('dialogBody').replaceChildren();
+    $('dialog').classList.toggle('wide',wide);
+    if(!$('dialog').open) $('dialog').showModal();
+    $('dialog').scrollTop=0;
+    $('close').focus({preventScroll:true});
+  }
+  function close(){ $('dialog').close(); }
+  $('close').onclick=close;
+  $('dialog').addEventListener('click',event=>{
+    if(event.target!==$('dialog'))return;
+    const rect=$('dialog').getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close();
+  });
+  $('dialog').addEventListener('close',()=>{
+    tank.focus=null;
+    tank.draw();
+  });
+
+  const tank = new ReefTank.Tank($('sea'), {
+    pause, select:details, treasure:()=>museum ? museum.open() : roster(),
+    overlay:(ctx,w,h,t)=>museum?.paint(ctx,w,h,t)
+  });
+  let museum=null;
+  function pause(value) {
+    tank.paused=value;
+    tank.refresh();
+    $('pause').replaceChildren(icon(value?'play':'pause'));
+    title($('pause'),value?'resume':'pause');
+    on($('pause'),value);
+    $('hint').textContent=tr(value?'still':'hint');
+  }
+
+  function stage() {
+    const {data,people,page,source,meta,theme}=state;
+    const kind=core.kind(data);
+    const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
+    const num=kind==='stars'?data.stars:people.reduce((acc,person)=>acc+person.entries.length,0);
+    $('stats').textContent=unit(num,kind)+'  ·  '+unit(people.length,group);
+    $('source').textContent=tr({demo:'sample',file:'localData',public:'live'}[source]);
+    $('repoLabel').textContent=data.repo;
+    $('repoLabel').title=data.repo;
+    $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('contributors'));
+    $('note').textContent = [
+      source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
+      meta.fallback ? tr('fallback'):'',
+      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+'. ':'',
+      meta.hasMore?tr('partial'):''
+    ].filter(Boolean).join(' ');
+    const pages=Math.ceil(people.length/MAX);
+    $('pageControls').hidden=pages<2;
+    $('pageNumber').textContent=page+1+' / '+pages;
+    $('prev').disabled=page<=0;
+    $('next').disabled=page>=pages-1;
+    $('empty').hidden=people.length>0||Boolean(request);
+    $('empty').textContent=tr('noData');
+    $('people').disabled=!people.length;
+    $('animalCount').textContent=pool().length;
+    $('sceneName').textContent=tr(theme);
+    for (const b of document.querySelectorAll('[data-mode]')) on(b,kind===b.dataset.mode);
+    for (const b of $('scenes').children) on(b,b.dataset.scene===theme);
+    tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme});
+    museum?.refresh();
+  }
+  function setData(data,source,meta={}) {
+    Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
+    stage();
+  }
+  function fake(mode) {
+    const demo=assets.demo;
+    if(mode==='commits') return core.commitSnapshot(demo.repo,demo.pulls.map(r=>({
+      ...r,sha:(core.seed(r.title).toString(16).padStart(8,'0')).repeat(5),committedAt:r.mergedAt
+    })));
+    if(mode==='stars')return core.starSnapshot(demo.repo,128);
+    if(mode==='forks')return core.forkSnapshot(demo.repo,core.school(demo).slice(0,7).map(who=>({
+      author:who.author,fork:who.author+'/tidepool',createdAt:who.entries[0].mergedAt
+    })));
+    return demo;
+  }
+  function cancel() {
+    request?.abort();
+    request=null;
+    $('load').disabled=false;
+    $('loading').hidden=true;
+    feedback();
+  }
+
+  async function load(input,mode='auto') {
+    cancel();
+    const job = new AbortController();
+    request=job;
+    $('loading').textContent=tr('read');
+    $('loading').hidden=false;
+    $('empty').hidden=true;
+    $('load').disabled=true;
+    try {
+      const result = await ReefGitHub.reef(input,{mode,pages:state.pages,bots:state.bots,signal:job.signal});
+      if(job!==request)return;
+      cancel();
+      $('repo').value=result.data.repo;
+      setData(result.data,'public',result);
+    } catch (err) {
+      if(job!==request)return;
+      cancel();
+      $('empty').hidden=state.people.length>0;
+      feedback(copy[err.code]?err.code:'badResponse');
+    }
+  }
+
+  function localDemo(mode='pulls') {
+    cancel();
+    $('repo').value='';
+    setData(fake(mode),'demo');
+  }
+
+  function controls() {
+    $('scenes').replaceChildren();
+    for (const key of card.THEMES) {
+      const b = button('',()=>{
+        state.theme=key;
+        $('sceneName').textContent=tr(key);
+        for(const node of $('scenes').children)on(node,node===b);
+        tank.theme=key;
+        tank.setBackground();
+      });
+      b.dataset.scene=key;
+      title(b,key);
+      for(const url of Object.values(assets.scenes[key+'-small'])){
+        const img=new Image();
+        img.alt='';
+        img.src=url;
+        b.append(img);
+      }
+      $('scenes').append(b);
+    }
+  }
+
+  function language() {
+    document.documentElement.lang=state.lang==='zh'?'zh-CN':'en';
+    $('lang').textContent=state.lang==='zh'?'EN':'中文';
+    document.querySelectorAll('[data-i]').forEach(node=>node.textContent=tr(node.dataset.i));
+    document.querySelectorAll('[data-title]').forEach(node=>title(node,node.dataset.title));
+    $('repo').placeholder=tr('prompt');
+    title($('people'),'contributors');
+    controls();
+    pause(tank.paused);
+    stage();
+  }
+
+  function roster() {
+    dialog(tr('profiles'),true);
+    const search=el('input','field');
+    search.placeholder=tr('find');
+    search.type='search';
+    search.setAttribute('aria-label',tr('find'));
+    const list=el('div','list');
+    const more=button(tr('loadMore'),()=>{size+=60;draw();},'pale');
+    let size=60;
+    function draw() {
+      list.replaceChildren();
+      const q=search.value.trim().replace(/^[@#]/,'').toLowerCase();
+      const found=state.people.filter(who=>who.author.toLowerCase().includes(q) ||
+        who.entries.some(entry=>String(entry.number||entry.sha||entry.fork).toLowerCase().includes(q)));
+      for (const who of found.slice(0,size)){
+        const b=button('',()=>{
+          state.page=Math.floor(state.people.indexOf(who)/MAX);
+          stage();
+          details(who);
+        });
+        b.title=personName(who);
+        b.append(art(creature(who)),el('span','',personName(who)));
+        list.append(b);
+      }
+      if(!found.length)list.append(p(tr('emptySearch')));
+      more.hidden=found.length<=size;
+    }
+    search.oninput=()=>{size=60;draw();};
+    add(search,list,more);
+    draw();
+  }
+
+  function details(who) {
+    dialog(personName(who));
+    tank.focus=who;
+    tank.draw();
+    const kind=core.kind(state.data);
+    const item=creature(who);
+    const top=el('div','detail'), body=el('div');
+    body.append(el('strong','',item.name[state.lang]),el('small','',state.data.repo),
+      el('small','',unit(who.weight??who.entries.length,kind)));
+    top.append(art(item),body);
+    add(top);
+    if(who.local)add(p(tr('local')));
+    if(who.star) {
+      add(p(tr('starInfo')));
+      if(state.source!=='demo')add(link(tr('sourceCode'),repoURL()+'/stargazers','outline'));
+    } else {
+      const records=el('div','records');
+      for (const record of who.entries) {
+        const key=record.number?'#'+record.number:record.sha?record.sha.slice(0,8):record.fork;
+        const when=record.mergedAt||record.committedAt||record.createdAt;
+        const href=record.fork?'https://github.com/'+record.fork:repoURL()+(record.number?'/pull/'+record.number:'/commit/'+record.sha);
+        const row=state.source==='demo'?el('div'):link('',href);
+        row.append(el('small','',when.slice(0,10)+'  ·  '+key),el('span','',record.title||record.fork||key));
+        records.append(row);
+      }
+      add(records);
+    }
+    const actions=el('div','actions');
+    actions.append(button(tr('profiles'),roster,'pale','users'));
+    if(museum) museum.personActions(actions,who);
+    add(actions);
+  }
+
+  function animals() {
+    dialog(tr('animals')+' · '+assets.animals.length,true);
+    let selected=new Set(pool().map(o=>o.id)), choice=state.pool;
+    const presets=el('div','choice'), grid=el('div','gallery');
+    const actions=el('div','actions');
+    const apply=button(tr('apply'),()=>{
+      if(!selected.size)return;
+      state.pool=choice||[...selected];
+      close();
+      stage();
+    },'primary');
+    function update(){
+      for (const b of grid.children)on(b,selected.has(b.dataset.id));
+      for (const b of presets.children)on(b,choice===b.dataset.pool);
+      apply.disabled=!selected.size;
+      apply.textContent=selected.size?tr('apply')+' · '+selected.size:tr('choose');
+    }
+    for (const name of ['all',...Object.keys(species.POOLS)]) {
+      const b=button(tr(name),()=>{
+        choice=name;
+        selected=new Set(species.pool(assets.animals,name).map(o=>o.id));
+        update();
+      });
+      b.dataset.pool=name;
+      presets.append(b);
+    }
+    for(const item of assets.animals) {
+      const b=button(item.name[state.lang],()=>{
+        choice=null;
+        if(selected.has(item.id))selected.delete(item.id);else selected.add(item.id);
+        update();
+      });
+      b.prepend(art(item));
+      b.dataset.id=item.id;
+      b.title=item.id + (item.artist ? ' · @'+item.artist:'');
+      grid.append(b);
+    }
+    actions.append(apply,button(tr('reset'),()=>{
+      selected.clear();choice=null;update();
+    },'pale'));
+    add(p(tr('animalHelp')),presets,grid,actions);
+    update();
+  }
+
+  function settings() {
+    dialog(tr('options'));
+    const spin=el('select','field');
+    spin.id='pages';
+    for(const pages of [1,2,3,4,5,6,7,8,9,10])spin.add(new Option(String(pages),String(pages)));
+    spin.value=String(state.pages);
+    const bots=el('input');
+    bots.type='checkbox';bots.checked=state.bots;
+    const check=el('label','check',tr('bots'));
+    check.prepend(bots);
+    const label=el('label','',tr('higher'));
+    label.htmlFor='pages';
+    add(p(tr('onePage')),label,spin,check,p(tr('dataHelp')),button(tr('apply'),()=>{
+      const changed=state.pages!==Number(spin.value);
+      state.pages=Number(spin.value);state.bots=bots.checked;
+      close();
+      const mode=core.kind(state.data);
+      if(changed && state.source==='public' && mode!=='stars')load(state.data.repo,mode);
+      else setData(state.data,state.source,state.meta);
+    },'primary'));
+  }
+  function help() {
+    dialog(tr('guide'));
+    for (const [label,body] of [['gh','ghHelp'],['play','playHelp'],['refresh','refreshHelp']]) {
+      add(el('h3','',tr(label)),p(tr(body)));
+    }
+    add(link(tr('helpLink'),project+'#readme'));
+  }
+
+  function download(filename,data,mime) {
+    const a=el('a');
+    a.download=filename;
+    const blob = data instanceof Blob ? data : new Blob([data],{type:mime});
+    a.href=URL.createObjectURL(blob);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+  }
+  async function copyValue(text,b) {
+    try {
+      await navigator.clipboard.writeText(text);
+      b.textContent=tr('copied');
+    } catch {
+      b.textContent=tr('manual');
+      const field=el('textarea','code');
+      field.value=text;
+      field.readOnly=true;
+      b.after(field);
+      field.select();
+    }
+  }
+  function save() {
+    dialog(tr('export'));
+    const data=state.data;
+    const preset={repo:data.repo,theme:state.theme,pool:state.pool,mode:core.kind(data),pages:state.pages,
+      bots:state.bots,labels:true};
+    const code=el('textarea','code');
+    code.readOnly=true;
+    code.setAttribute('aria-label','Markdown');
+    code.value='![MergeReef · '+(state.source==='demo'?'Demo':data.repo)+'](reef.svg)';
+    const copyButton=button(tr('snippet'),()=>copyValue(code.value,copyButton),'outline','copy');
+    const actions=el('div','actions');
+    actions.append(button('reef.svg',()=>download('reef.svg',
+      card.svg(data,assets.animals,assets.scenes[state.theme],{...preset,demo:state.source==='demo'}),
+      'image/svg+xml'),'primary','download'),copyButton);
+    add(p(tr('exportHelp')),code,actions,el('h3','',tr('snapshot')),p(tr('snapHelp')),
+      button('reef.json',()=>download('reef.json',JSON.stringify(data,null,2)+'\n','application/json'),'pale','download'));
+    if(state.source==='public'){
+      add(el('h3','',tr('config')),p(tr('ownerHelp')),
+        el('code','code','node scripts/export.js --config reef.config.json --out reef.svg'));
+      const row=el('div','actions');
+      row.append(button('reef.config.json',()=>download('reef.config.json',
+        JSON.stringify(preset,null,2)+'\n','application/json'),'pale','download'));
+      add(row);
+    } else add(p(tr('configOnly')));
+  }
+
+  function zoom(){
+    const large=$('tankBox').classList.toggle('solo');
+    $('expand').replaceChildren(icon(large?'collapse':'expand'));
+    title($('expand'),large?'shrink':'expand');
+    on($('expand'),large);
+  }
+  document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=ReefIcons.draw(node.dataset.icon));
+  $('logo').append(art(assets.animals.find(a=>a.id==='tangerine')));
+  $('brand').onclick=e=>{e.preventDefault();localDemo();};
+  $('repoForm').onsubmit=e=>{e.preventDefault();load($('repo').value);};
+  $('lang').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';language();};
+  $('ours').onclick=()=>load(assets.owner.repo);
+  $('demo').onclick=()=>localDemo();
+  $('import').onclick=()=>$('json').click();
+  $('json').onchange=async e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    cancel();
+    try {
+      if(file.size>12*1024*1024)throw new Error();
+      const data=core.parseFile(await file.text());
+      $('repo').value='';
+      setData(data,'file');
+    } catch { feedback('invalidFile'); }
+  };
+  for (const b of $('modes').children) b.onclick=()=>{
+    if(state.source==='file')return toast(tr('fileMode'));
+    if(state.source==='demo') localDemo(b.dataset.mode);
+    else load(state.data.repo,b.dataset.mode);
+  };
+  $('guide').onclick=help;
+  $('people').onclick=roster;
+  $('animals').onclick=animals;
+  $('export').onclick=save;
+  $('options').onclick=settings;
+  $('labels').onclick=()=>{
+    tank.labels=!tank.labels;
+    on($('labels'),tank.labels);
+    tank.draw();
+  };
+  $('pause').onclick=()=>pause(!tank.paused);
+  $('photo').onclick=()=>$('sea').toBlob(blob=>{if(blob)download('mergereef.png',blob);});
+  $('prev').onclick=()=>{state.page--;stage();};
+  $('next').onclick=()=>{state.page++;stage();};
+  $('expand').onclick=zoom;
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!$('dialog').open&&$('tankBox').classList.contains('solo'))zoom();
+  });
+
+  state.people=core.school(state.data);
+  language();
+})();
