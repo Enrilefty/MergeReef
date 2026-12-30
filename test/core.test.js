@@ -32,7 +32,7 @@ test('one person per case-insensitive login, newest merged PR first, no duplicat
   const fish = core.school(data);
   assert.equal(data.pulls.length, 4);
   assert.equal(fish.length, 2);
-  assert.deepEqual(fish[0].pulls.map(pr => pr.number), [7, 4]);
+  assert.deepEqual(fish[0].entries.map(pr => pr.number), [7, 4]);
   assert.equal(fish[0].seed, core.seed('CLAM'));
   assert.equal(core.school(data, true).length, 3);
 });

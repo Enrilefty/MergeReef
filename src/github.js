@@ -8,18 +8,20 @@
   const MAX_PAGES = 10;
 
   async function load(input, options = {}) {
-    const { pages = 1, signal, request = globalThis.fetch, timeout = 20000 } = options;
+    const { pages = 1, signal, request = globalThis.fetch, timeout = 20000, mode = 'pulls' } = options;
+    if (!['pulls', 'commits'].includes(mode)) throw new core.ReefError('invalidMode');
     if (!Number.isInteger(pages) || pages < 1 || pages > MAX_PAGES) {
       throw new core.ReefError('invalidPages');
     }
     const repo = core.slug(input);
-    const pulls = [];
+    const records = [];
     let scanned = 0;
     let hasMore = false;
     for (let page = 1; page <= pages; page++) {
       // GitHub orders by updated_at, not merged_at. Filter after pagination.
-      const url = 'https://api.github.com/repos/' + repo +
-        '/pulls?state=closed&per_page=' + PAGE_SIZE + '&sort=updated&direction=desc&page=' + page;
+      const endpoint = mode === 'commits' ? '/commits?per_page=' + PAGE_SIZE :
+        '/pulls?state=closed&per_page=' + PAGE_SIZE + '&sort=updated&direction=desc';
+      const url = 'https://api.github.com/repos/' + repo + endpoint + '&page=' + page;
       const controller = new AbortController();
       const cancel = () => controller.abort();
       if (signal?.aborted) cancel();
@@ -38,7 +40,8 @@
         const rows = await response.json();
         if (!Array.isArray(rows)) throw new core.ReefError('badResponse');
         scanned += rows.length;
-        pulls.push(...core.fromGitHub(repo, rows).pulls);
+        const normalize = mode === 'commits' ? core.fromCommits : core.fromGitHub;
+        records.push(...core.records(normalize(repo, rows)));
         hasMore = /rel="next"/.test(response.headers.get('link') || '');
         if (!hasMore) break;
       } catch (err) {
@@ -51,8 +54,17 @@
         signal?.removeEventListener('abort', cancel);
       }
     }
-    return { data: core.snapshot(repo, pulls), scanned, hasMore };
+    const pack = mode === 'commits' ? core.commitSnapshot : core.snapshot;
+    return { data: pack(repo, records), scanned, hasMore };
   }
 
-  return { load, PAGE_SIZE, MAX_PAGES };
+  async function reef(repo, options = {}) {
+    if (options.mode && options.mode !== 'auto') return load(repo, options);
+    const result = await load(repo, { ...options, mode: 'pulls' });
+    if (core.school(result.data, options.bots).length) return result;
+    const commits = await load(repo, { ...options, mode: 'commits' });
+    return { ...commits, fallback: true, checked: result.scanned };
+  }
+
+  return { load, reef, PAGE_SIZE, MAX_PAGES };
 });

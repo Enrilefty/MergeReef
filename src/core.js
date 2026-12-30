@@ -9,6 +9,7 @@
   const MAX_PULLS = 10000;
   const LOGIN = /^[a-z\d](?:[a-z\d-]{0,38})(?:\[bot\])?$/i;
   const FILE_VERSION = 'mergereef/1';
+  const COMMIT_VERSION = 'mergereef/commits/1';
 
   class ReefError extends Error {
     constructor(code, detail) {
@@ -64,6 +65,7 @@
   function parseFile(text) {
     let file;
     try { file = JSON.parse(text); } catch { throw new ReefError('invalidFile'); }
+    if (file?.format === COMMIT_VERSION) return commitSnapshot(file.repo, file.commits);
     if (file?.format !== FILE_VERSION) throw new ReefError('invalidFile');
     return snapshot(file.repo, file.pulls);
   }
@@ -78,6 +80,45 @@
       })));
   }
 
+  /** Git authors can exist without a GitHub login. Never synthesize a profile URL. */
+  function commitSnapshot(repo, rows) {
+    if (!Array.isArray(rows) || rows.length > MAX_PULLS) throw new ReefError('invalidFile');
+    const seen = new Map();
+    for (const row of rows) {
+      if (typeof row?.sha !== 'string' || !/^[0-9a-f]{40}$/i.test(row.sha)) {
+        throw new ReefError('invalidCommit');
+      }
+      const { author, bot, title, mergedAt: committedAt } = pull({
+        ...row, number: 1, mergedAt: row.committedAt
+      });
+      const sha = row.sha.toLowerCase();
+      if (!seen.has(sha)) seen.set(sha, { sha, author, title, committedAt, bot, local: row.local === true });
+    }
+    const commits = [...seen.values()].sort((a, b) =>
+      b.committedAt.localeCompare(a.committedAt) || b.sha.localeCompare(a.sha));
+    return { format: COMMIT_VERSION, repo: slug(repo), commits };
+  }
+
+  function fromCommits(repo, items) {
+    if (!Array.isArray(items)) throw new ReefError('badResponse');
+    return commitSnapshot(repo, items.filter(item => item?.commit?.author).map(item => {
+      const person = item.commit.author;
+      const local = !item.author?.login;
+      const name = plain(person.name, 80);
+      // Do not copy emails, arbitrary display names, or full commit bodies into a snapshot.
+      const unlinked = LOGIN.test(name) ? name : 'git-' + seed(name).toString(16);
+      return {
+        sha: item.sha, local, author: local ? unlinked : item.author.login,
+        title: String(item.commit.message ?? '').split(/\r?\n/)[0],
+        committedAt: item.commit.committer?.date || person.date, bot: item.author?.type === 'Bot'
+      };
+    }));
+  }
+
+  function records(data) {
+    return data.format === COMMIT_VERSION ? data.commits : data.pulls;
+  }
+
   // An intentionally small non-cryptographic seed for reproducible sprites and paths.
   function seed(text) {
     let h = 2166136261;
@@ -87,16 +128,18 @@
 
   function school(data, includeBots = false) {
     const groups = new Map();
-    for (const pr of data.pulls) {
-      if (pr.bot && !includeBots) continue;
-      const key = pr.author.toLowerCase();
+    for (const entry of records(data)) {
+      if (entry.bot && !includeBots) continue;
+      const key = (entry.local ? 'git:' : '') + entry.author.toLowerCase();
       if (!groups.has(key)) {
-        groups.set(key, { author: pr.author, seed: seed(key), bot: pr.bot, pulls: [] });
+        groups.set(key, { author: entry.author, local: Boolean(entry.local), seed: seed(key),
+          bot: entry.bot, entries: [] });
       }
-      groups.get(key).pulls.push(pr);
+      groups.get(key).entries.push(entry);
     }
     return [...groups.values()];
   }
 
-  return { FILE_VERSION, MAX_PULLS, ReefError, slug, snapshot, parseFile, fromGitHub, school, seed };
+  return { FILE_VERSION, COMMIT_VERSION, MAX_PULLS, ReefError, slug, snapshot, parseFile,
+    fromGitHub, commitSnapshot, fromCommits, records, school, seed };
 });
