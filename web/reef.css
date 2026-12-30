@@ -296,6 +296,37 @@ body:has(.solo) .solo{inset:37px 0 0}
 .starToken{border:1px solid var(--line);padding:7px;border-radius:9px}
 .starToken[aria-pressed=true]{color:#552f17;background:#ffdb82;border-color:#eba33c}
 .starToken[aria-pressed=true] svg{fill:orange}
+#make,.viewHeading{display:none}
+.view #make{display:flex;color:var(--sea);font-weight:700}
+.view .intro,.view #modes,.view .dock,.view #options,.view #repoLabel,.view #guide{display:none}
+.view .viewHeading{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:30px 0 18px}
+.view #viewTitle{color:var(--sea);font-size:clamp(24px,3.4vw,37px)}
+#viewRepo{display:block;font:600 16px var(--mono);overflow-wrap:anywhere}
+#viewRepo[href]:hover{text-decoration:underline;text-underline-offset:4px}
+.view .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.view .toolbar{padding:10px 15px;display:flex}
+.view .sceneMeta{padding:10px 16px}
+.view .waterTag{max-width:none}
+.view .tank,.view .hints{grid-column:1/-1}
+.view .tank:not(.solo){aspect-ratio:960/408}
+.view .hints{padding-block:7px}
+.view #people{text-align:left}
+@media(max-width:670px){
+  .view .viewHeading{margin:20px 0 14px;gap:5px;display:block}
+  #viewRepo{font-size:13px;margin-top:6px;line-height:1.45}
+  .view .toolbar{padding:9px 4px}
+  .view .sceneMeta{padding:9px}
+  .view .tank:not(.solo){aspect-ratio:240/228}
+  .view .waterTag,.view .people i{display:none}
+  .view nav{gap:12px}
+  .view #make{font-size:12px}
+  .view #make i{display:none}
+}
+@media(max-width:390px){
+  .view .nav .ink{display:none}
+  .view .link{white-space:nowrap}
+  .view .nav{gap:6px}
+}
 @media(max-width:670px){
  .museum{padding:14px}
  .band{grid-template-columns:minmax(0,1fr) auto;gap:9px}

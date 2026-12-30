@@ -32,7 +32,7 @@
   const state = {
     lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',
     source:'demo', data:assets.demo, meta:{}, theme:assets.owner.theme, pool:assets.owner.pool,
-    bots:false, pages:1, page:0, people:[], seed:0, assign:{}
+    bots:false, pages:1, page:0, people:[], seed:0, assign:{}, view:false
   };
   const tr = key => copy[key]?.[state.lang==='zh'?0:1] ?? key;
   const fmt = n => n.toLocaleString(state.lang==='zh'?'zh-CN':'en-US');
@@ -134,14 +134,15 @@
     const group=kind==='forks'?'owners':kind==='stars'?'groups':'human';
     const num=kind==='stars'?data.stars:people.reduce((acc,person)=>acc+person.entries.length,0);
     $('stats').textContent=unit(num,kind)+'  ·  '+unit(people.length,group);
-    $('source').textContent=tr({demo:'sample',file:'localData',public:'live'}[source]);
+    $('source').textContent=tr(meta.published?'captured':{demo:'sample',file:'localData',public:'live'}[source]);
     $('repoLabel').textContent=data.repo;
     $('repoLabel').title=data.repo;
     $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('contributors'));
     $('note').textContent = [
+      meta.published?tr('capturedNote')+(data.commits[0]?.committedAt.slice(0,10)||''):'',
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',
       meta.fallback ? tr('fallback'):'',
-      kind==='stars'?tr('aggregate'):source==='public' ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+(state.lang==='zh'?'。':'. '):'',
+      kind==='stars'?tr('aggregate'):source==='public'&&!meta.published ? tr('checked')+' '+unit(meta.scanned,kind==='pulls'?'closed':kind)+(state.lang==='zh'?'。':'. '):'',
       meta.hasMore?tr('partial'):''
     ].filter(Boolean).join(' ');
     const pages=Math.ceil(people.length/MAX);
@@ -154,6 +155,10 @@
     $('people').disabled=!people.length;
     $('animalCount').textContent=pool().length;
     $('sceneName').textContent=tr(theme);
+    $('viewTitle').textContent=tr(theme);
+    $('viewRepo').textContent=data.repo;
+    if(source==='public') $('viewRepo').href=repoURL();
+    else $('viewRepo').removeAttribute('href');
     for (const b of document.querySelectorAll('[data-mode]')) on(b,kind===b.dataset.mode);
     for (const b of $('scenes').children) on(b,b.dataset.scene===theme);
     tank.update({people:people.slice(page*MAX,page*MAX+MAX),items:pool(),repo:data.repo,theme,
@@ -162,7 +167,7 @@
   }
   function setData(data,source,meta={}) {
     tank.focus=null;
-    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase()) {
+    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase() || meta.assign) {
       state.assign=meta.assign||{};
     }
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
@@ -200,7 +205,10 @@
       if(job!==request)return;
       cancel();
       $('repo').value=result.data.repo;
-      setData(result.data,'public',{...result,assign});
+      const preset=result.data.repo.toLowerCase()===assets.owner.repo.toLowerCase() &&
+        state.theme===assets.owner.theme && JSON.stringify(state.pool)===JSON.stringify(assets.owner.pool);
+      const pins=assign??(preset && state.source!=='public'?assets.owner.assign:undefined);
+      setData(result.data,'public',{...result,assign:pins});
       return true;
     } catch (err) {
       if(job!==request)return;
@@ -510,6 +518,7 @@
       base.pathname=location.pathname;
     }
     if(state.source==='public')base.searchParams.set('repo',state.data.repo);
+    base.searchParams.set('view','1');
     base.searchParams.set('mode',core.kind(state.data));
     base.searchParams.set('theme',state.theme);
     base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
@@ -530,6 +539,9 @@
     const theme=query.get('theme');
     const mode=query.get('mode')||'auto';
     const animals=query.get('pool');
+    state.view=query.get('view')==='1';
+    document.body.classList.toggle('view',state.view);
+    $('make').href=location.pathname;
     if(card.THEMES.includes(theme))resetCast(theme);
     const seed=Number(query.get('seed'));
     if(query.has('seed') && Number.isInteger(seed) && seed>=0 && seed<=0xffffffff)state.seed=seed;
@@ -540,6 +552,14 @@
       try {habitat.pool(assets.animals,state.theme,ids);state.pool=ids;} catch { /* use the safe preset */ }
     }
     state.bots=query.get('bots')==='1';
+    if(query.has('repo') && state.view){
+      let name;
+      try {name=core.slug(query.get('repo'));} catch {name=assets.owner.repo;}
+      // An empty scene, never fictional data attributed to a real repository.
+      state.data=core.snapshot(name,[]);
+      state.source='public';
+      state.meta={scanned:0};
+    }
     state.people=core.school(state.data);
     language();
     if(!ReefConfig.MODES.includes(mode))return;
@@ -547,8 +567,14 @@
       const pins=query.getAll('pin').slice(0,1000).map(s=>s.split('~'));
       const assign=Object.fromEntries(pins.filter(p=>p.length===2));
       let valid;
-      try {habitat.check({assign},pool());valid=assign;} catch { /* ignore malformed pins */ }
-      await load(query.get('repo'),mode,valid);
+      if(pins.length)try {habitat.check({assign},pool());valid=assign;} catch { /* ignore malformed pins */ }
+      const repo=query.get('repo');
+      const snapshot=assets.published.find(item=>item.repo.toLowerCase()===repo.toLowerCase());
+      if(state.view && mode==='commits' && state.pages===1 && snapshot){
+        setData(snapshot,'public',{published:true,assign:valid});
+        return;
+      }
+      await load(repo,mode,valid);
     }
     else if(mode!=='auto')localDemo(mode);
   }
@@ -561,7 +587,7 @@
   }
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=ReefIcons.draw(node.dataset.icon));
   $('logo').append(art(assets.animals.find(a=>a.id==='tangerine')));
-  $('brand').onclick=e=>{e.preventDefault();localDemo();};
+  $('brand').onclick=e=>{if(!state.view){e.preventDefault();localDemo();}};
   $('repoForm').onsubmit=e=>{e.preventDefault();load($('repo').value);};
   $('lang').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';language();};
   $('ours').onclick=()=>load(assets.owner.repo);

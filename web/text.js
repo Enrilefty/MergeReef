@@ -1,4 +1,6 @@
 window.ReefText = {
+  make:['制作我的','Create'],captured:['快照','SAVED'],
+  capturedNote:['发布时的公开提交快照，最新记录日期为 ','Public snapshot published with the site. Latest commit dated '],
   h1:['你的仓库，','Who lives in '], h2:['住着谁？','your repo?'],
   lead:['每位作者都是一只像素动物。选个栖息地，看看谁来了。','One pixel animal per author. Choose a habitat to meet the crew.'],
   guide:['怎么用','Guide'], prompt:['输入公开 GitHub 仓库名或链接','GitHub URL or owner/repo'], open:['生成','Go'],

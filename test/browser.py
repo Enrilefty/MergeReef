@@ -164,7 +164,13 @@ def run(browser, folder, width, lang):
     page.click('#people')
     page.locator('.list button').first.click()
     assert page.locator('.detail strong').text_content() in ['耳廓狐','Fennec fox']
+    assert not page.locator('#pin').count()
     page.click('#close')
+    assert not page.locator('#animals').is_visible()
+    assert not page.locator('#export').is_visible()
+    assert page.locator('#viewTitle').is_visible()
+    page.goto(url.split('?')[0]+'?'+query.replace('view=1','view=0'))
+    page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
     page.click('#export')
     with page.expect_download() as download:
         page.get_by_role('button',name='reef.svg',exact=True).click()
