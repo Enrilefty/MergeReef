@@ -142,6 +142,35 @@ def run(browser, folder, width, lang):
     page.wait_for_function("document.getElementById('stats').textContent.includes('829')")
     assert page.locator('[data-scene="ruins"]').get_attribute('aria-pressed')=='true'
     assert page.text_content('#animalCount')=='2'
+    page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=pulls&theme=desert')
+    page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
+    assert page.text_content('#animalCount')=='5'
+    page.click('#people')
+    page.locator('.list button').first.click()
+    page.click('#pin')
+    page.click('[data-id=fennec]')
+    page.click('#animals')
+    page.click('#shuffle')
+    page.click('#export')
+    snippet=page.input_value('textarea.code')
+    assert 'pin=fin51%7Efennec' in snippet and 'seed=' in snippet
+    with page.expect_download() as download:
+        page.get_by_role('button',name='reef.config.json',exact=True).click()
+    config=json.loads(download.value.path().read_text(encoding='utf-8'))
+    assert config['assign']=={'fin51':'fennec'} and str(config['seed']) in snippet
+    query=snippet.split('?')[-1].rstrip(')')
+    page.goto(url.split('?')[0]+'?'+query)
+    page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
+    page.click('#people')
+    page.locator('.list button').first.click()
+    assert page.locator('.detail strong').text_content() in ['耳廓狐','Fennec fox']
+    page.click('#close')
+    page.click('#export')
+    with page.expect_download() as download:
+        page.get_by_role('button',name='reef.svg',exact=True).click()
+    card=download.value.path().read_text(encoding='utf-8')
+    assert 's-fennec' in card and 's-koi' not in card
+    assert 'href="https://github.com/fin51"' in card
     assert not errors, errors
     print(width,lang,'OK')
     page.close()

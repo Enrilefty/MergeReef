@@ -162,7 +162,9 @@
   }
   function setData(data,source,meta={}) {
     tank.focus=null;
-    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase()) state.assign={};
+    if(data.repo.toLowerCase()!==state.data.repo.toLowerCase()) {
+      state.assign=meta.assign||{};
+    }
     Object.assign(state,{data,source,meta,page:0,people:core.school(data,state.bots)});
     stage();
   }
@@ -185,7 +187,7 @@
     feedback();
   }
 
-  async function load(input,mode='auto') {
+  async function load(input,mode='auto',assign) {
     cancel();
     const job = new AbortController();
     request=job;
@@ -198,7 +200,7 @@
       if(job!==request)return;
       cancel();
       $('repo').value=result.data.repo;
-      setData(result.data,'public',result);
+      setData(result.data,'public',{...result,assign});
       return true;
     } catch (err) {
       if(job!==request)return;
@@ -293,6 +295,11 @@
     if(who.local)add(p(tr('local')));
     const profile=core.profile(who,state.source==='demo');
     if(profile) add(link(tr('profile'),profile,'outline'));
+    if(profile && !state.view) {
+      const picker=button(tr('assigned'),()=>pin(who),'pale','fish');
+      picker.id='pin';
+      add(picker);
+    }
     if(who.star) {
       add(p(tr('starInfo')));
       if(state.source!=='demo')add(link(tr('sourceCode'),repoURL()+'/stargazers','outline'));
@@ -314,6 +321,47 @@
     add(actions);
   }
 
+  function pin(who) {
+    dialog(personName(who)+' · '+tr('assigned'),true);
+    const grid=el('div','gallery');
+    const key=who.author.toLowerCase();
+    const original=Object.keys(state.assign).find(s=>s.toLowerCase()===key);
+    const choose=id=>{
+      if(original)delete state.assign[original];
+      if(id)state.assign[key]=id;
+      close();
+      stage();
+    };
+    for (const item of pool()) {
+      const b=button(item.name[state.lang],()=>choose(item.id));
+      b.dataset.id=item.id;
+      b.prepend(art(item));
+      on(b,original!==undefined&&state.assign[original]===item.id);
+      grid.append(b);
+    }
+    const actions=el('div','actions');
+    actions.append(button(tr('unpin'),()=>choose(null),'pale','shuffle'));
+    add(p(tr('pinHelp')),grid,actions);
+  }
+
+  function shuffle() {
+    const items=pool();
+    const available=state.people.filter(p=>p.local || !Object.keys(state.assign).some(a=>
+      a.toLowerCase()===p.author.toLowerCase()));
+    if(items.length<2||!available.length) return toast(tr('noDraw'));
+    const who=available[0];
+    const previous=creature(who).id;
+    for (let tries=0;tries<128;tries++) {
+      const seed=1+Math.floor(Math.random()*0xffffffff);
+      if (habitat.pick(items,who,state.data.repo,{seed}).id!==previous) {
+        state.seed=seed;
+        break;
+      }
+    }
+    stage();
+    toast(tr('draw')+' · '+state.seed);
+  }
+
   function animals() {
     const all=habitat.pool(assets.animals,state.theme,'all');
     const wild=habitat.wild(state.theme);
@@ -321,17 +369,22 @@
     let selected=new Set(pool().map(o=>o.id)), choice=state.pool;
     const presets=el('div','choice'), grid=el('div','gallery');
     const actions=el('div','actions');
-    const apply=button(tr('apply'),()=>{
+    const commit=(draw=false)=>{
       if(!selected.size)return;
       state.pool=choice||[...selected];
       for(const [login,id] of Object.entries(state.assign))if(!selected.has(id))delete state.assign[login];
       close();
       stage();
-    },'primary');
+      if(draw)shuffle();
+    };
+    const apply=button(tr('apply'),()=>commit(),'primary');
+    const draw=button(tr('shuffle'),()=>commit(true),'pale','shuffle');
+    draw.id='shuffle';
     function update(){
       for (const b of grid.children)on(b,selected.has(b.dataset.id));
       for (const b of presets.children)on(b,choice===b.dataset.pool);
       apply.disabled=!selected.size;
+      draw.disabled=selected.size<2;
       apply.textContent=selected.size?tr('apply')+' · '+selected.size:tr('choose');
     }
     for (const name of wild?['native']:['native','all',...Object.keys(species.POOLS)]) {
@@ -354,10 +407,12 @@
       b.title=item.id + (item.artist ? ' · @'+item.artist:'');
       grid.append(b);
     }
-    actions.append(apply,button(tr('clear'),()=>{
+    actions.append(apply,draw,button(tr('clear'),()=>{
       selected.clear();choice=null;update();
     },'pale'));
     add(p(tr('animalHelp')),presets,grid,actions);
+    if(state.source!=='demo')add(el('h3','',tr('pinned')+' · '+Object.keys(state.assign).length),
+      p(tr('pinGuide')),button(tr('profiles'),roster,'outline','users'));
     update();
   }
 
@@ -460,6 +515,12 @@
     base.searchParams.set('pool',Array.isArray(state.pool)?state.pool.join(','):state.pool);
     if(state.seed) base.searchParams.set('seed',String(state.seed));
     if(state.pages>1)base.searchParams.set('pages',String(state.pages));
+    if(state.source==='public'){
+      const visible=new Set(state.people.filter(who=>core.profile(who)).map(who=>who.author.toLowerCase()));
+      for(const [who,id] of Object.entries(state.assign)) {
+        if(visible.has(who.toLowerCase())) base.searchParams.append('pin',who+'~'+id);
+      }
+    }
     if(state.bots)base.searchParams.set('bots','1');
     return base.href;
   }
@@ -482,7 +543,13 @@
     state.people=core.school(state.data);
     language();
     if(!ReefConfig.MODES.includes(mode))return;
-    if(query.has('repo'))await load(query.get('repo'),mode);
+    if(query.has('repo')){
+      const pins=query.getAll('pin').slice(0,1000).map(s=>s.split('~'));
+      const assign=Object.fromEntries(pins.filter(p=>p.length===2));
+      let valid;
+      try {habitat.check({assign},pool());valid=assign;} catch { /* ignore malformed pins */ }
+      await load(query.get('repo'),mode,valid);
+    }
     else if(mode!=='auto')localDemo(mode);
   }
 
