@@ -10,7 +10,7 @@ const species = require('../src/species.js');
 const config = require('../src/config.js');
 const history = require('../src/history.js');
 const catalog = require('./catalog.js');
-const { background } = require('./export.js');
+const { background, atlases } = require('./export.js');
 
 function build(options = {}) {
   const animals = catalog();
@@ -22,12 +22,13 @@ function build(options = {}) {
   }
   const archive = options.archive ? JSON.parse(fs.readFileSync(options.archive,'utf8')) : null;
   if (archive && history.open(archive).repo !== owner.repo) throw new Error('Wrong repository archive.');
-  const assets = { animals,owner,scenes,demo,archive };
+  const assets = { animals,owner,scenes,demo,archive,atlases:atlases() };
   const icon = species.pool(animals,['tangerine'])[0];
   const favicon = 'data:image/svg+xml;base64,'+Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 14" shape-rendering="crispEdges">'+
     card.sprite(icon)+'</svg>').toString('base64');
-  const js = ['src/core','src/species','src/github','src/poses','src/history','src/gifts','src/card','src/config',
+  const js = ['src/core','src/species','src/github','src/poses','src/history','src/gifts',
+    'src/habitats','src/trails','src/atlas','src/card','src/config',
     'src/motion','src/tank','web/icons','web/text','web/postcard','web/museum','web/app'].map(f=>read(f+'.js')).join('\n;\n');
   const serialized = JSON.stringify(assets).replaceAll('<','\\u003c');
   const html = read('web/template.html')

@@ -2,11 +2,12 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'),
-      require('./history.js'), require('./gifts.js'));
-  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses,root.ReefHistory,root.ReefGifts);
-})(globalThis, (core, species, poses, history, gifts) => {
+      require('./history.js'), require('./gifts.js'), require('./habitats.js'), require('./trails.js'), require('./atlas.js'));
+  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses,root.ReefHistory,root.ReefGifts,
+    root.ReefHabitats,root.ReefTrails,root.ReefAtlas);
+})(globalThis, (core, species, poses, history, gifts, habitats, trails, atlas) => {
   'use strict';
-  const THEMES = ['lagoon', 'twilight', 'abyss', 'lotus', 'arctic', 'ruins'];
+  const THEMES = habitats.THEMES;
   const PLANES = ['water','middle','near','edge'];
   const MAX_FISH = 15;
 
@@ -87,9 +88,11 @@
     }
     const plane = (key, pad = 0) => `<image class="${key}" width="${960+2*pad}" x="${-pad}" height="408" preserveAspectRatio="none" style="image-rendering:pixelated" xlink:href="${background[key]}"/>`;
     const people = core.school(data, options.bots);
-    const available = species.pool(items, options.pool);
+    const available = habitats.pool(items,options.theme,options.pool);
+    habitats.check(options,available);
+    const wild = habitats.wild(options.theme);
     const shown = people.slice(0, MAX_FISH);
-    const slots = positions(shown.length);
+    const slots = wild ? trails.layout(shown,available,data.repo,options,960,408) : positions(shown.length);
     const type = { commits: 'COMMIT AUTHOR', pulls: 'PR AUTHOR', forks: 'FORK OWNER', stars: 'STAR' }[core.kind(data)];
     const count = data.stars ?? people.length;
     const caption = (options.demo ? 'DEMO  ·  ' : '') + (shown.length < people.length
@@ -101,7 +104,7 @@
       '.resident:hover .nickname,.resident:focus .nickname{opacity:1}',
       '.resident:hover>g>g,.resident:focus>g>g{animation-play-state:paused!important}',
       '.edge,.near,.bubble,.glint{pointer-events:none}',
-      poses.style(),
+      wild ? atlas.STYLE : poses.style(),
       '.bob{animation:bob 4s ease-in-out infinite}',
       '.flip{animation:turn linear infinite}',
       '.bubble{animation:rise 8s linear infinite}',
@@ -123,10 +126,15 @@
     ];
     const defs = new Map();
     const fish = shown.map((person, i) => {
+      if (wild) {
+        const f=slots[i];
+        const tag=nameTag(person,f.item.height*f.size*(f.air?.5:1)/7);
+        return resident(person,options.demo,atlas.svg(f,i,options.atlases,defs,style,tag));
+      }
       const { x, y, travel } = slots[i];
       const solo = shown.length === 1;
       const scale = solo ? 7.2 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
-      const item = species.pick(available, person.author, data.repo);
+      const item = habitats.pick(available, person, data.repo,options);
       if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + swimmer(item) + '</g>');
       const gait = poses.gait(item.id);
       const cycle = {dart:1.8,glide:3.5,pulse:1.87,scuttle:2.4}[gait];
@@ -151,11 +159,12 @@
         </g>
       </g>`);
     });
-    const bubbles = Array.from({ length: 21 }, (_, i) => {
+    const bubbles = Array.from({ length: wild?0:21 }, (_, i) => {
       const x = 43 + (i * 239) % 865;
       const y = 207 + (i * 53) % 141;
       return `<g transform="translate(${x} ${y})"><circle class="bubble" style="animation-delay:-${(i * 3.73 % 8).toFixed(2)}s;animation-duration:${7+i%5}s" r="${2+i%4}" fill="none" opacity=".45" stroke="#b1ffff" stroke-width="1.5"/></g>`;
     });
+    const near=i=>wild?slots[i].layer===1:i%3===1;
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 408" width="960" height="408" role="img" aria-labelledby="title desc">
 <title id="title">${esc(title)}</title>
 <desc id="desc">${esc(shown.map(p => p.author).join(', ') || 'No authors in this sample')}</desc>
@@ -165,12 +174,12 @@
 ${plane('water')}
 ${plane('middle', 4)}
 ${bubbles.join('\n')}
-${fish.filter((_,i)=>i%3!==1).join('\n')}
+${fish.filter((_,i)=>!near(i)).join('\n')}
 ${plane('near', 5)}
-${keepsakes(data,options.bots)}
-${fish.filter((_,i)=>i%3===1).join('\n')}
+${wild?'':keepsakes(data,options.bots)}
+${fish.filter((_,i)=>near(i)).join('\n')}
 ${plane('edge', 8)}
-<path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>
+${wild?'':'<path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>'}
 </g></svg>\n`;
   }
 

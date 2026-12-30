@@ -51,3 +51,24 @@ test('local git names are not presented as GitHub users', () => {
   assert.match(svg, /1 COMMIT AUTHOR/);
   assert.doesNotMatch(svg, /@git-fish/);
 });
+
+test('habitat cards reuse one embedded atlas per animal and keep links author-specific', () => {
+  const data = core.snapshot('reef/lab', [
+    row,{...row,author:'Jun',number:2},{...row,author:'May',number:3}
+  ]);
+  const options = {theme:'desert',pool:['fennec','camel'],seed:20,assign:{jun:'fennec',may:'camel'}};
+  const svg = render(data,options);
+  assert.equal(svg,render(data,options));
+  assert.equal((svg.match(/data:image\/png;base64/g)||[]).length,6);
+  assert.match(svg,/href="https:\/\/github.com\/Jun"[^>]*>[\s\S]*?href="#s-fennec"/);
+  assert.equal((svg.match(/class="resident"/g)||[]).length,3);
+  assert.ok(svg.includes('steps(16,end)') && svg.includes('@keyframes rest'));
+  assert.doesNotMatch(svg,/class="bubble"|<script|<foreignObject|<image[^>]+href="http/i);
+  assert.throws(()=>render(data,{...options,pool:['macaw']}));
+  assert.throws(()=>render(data,{...options,assign:{jun:'egret'}}));
+  for (const theme of THEMES) {
+    const image=render(data,{theme,demo:true});
+    assert.doesNotMatch(image,/href="https:/);
+    assert.ok(image.length<220000);
+  }
+});

@@ -26,7 +26,9 @@
         const {item,person}=f;
         const row=Math.floor(i/cols), col=i%cols;
         const n=Math.min(cols,group.length-row*cols);
-        const space=width*(narrow?.81:.87)/n;
+        // Dense reeds and banana leaves may hide a tail, never a whole row.
+        const span=water ? (narrow?.69:.73) : theme==='rainforest' ? (narrow?.73:.80) : narrow?.81:.87;
+        const space=width*span/n;
         const cx=width*.5+(col-(n-1)/2)*space;
         const bottom=water?.86:.916;
         const top=water?.68:theme==='rainforest'?.83:.78;
@@ -47,7 +49,7 @@
         const total=steps*4+rest*2;
         const period=cycle*total;
         const phase=solo?0:(person.seed%113)/113;
-        const layer=ground>.87 && !isAir ? 1 : 2;
+        const layer=!isAir && (ground>.87 || (narrow && (col===0 || col===n-1))) ? 1 : 2;
         Object.assign(f,{cx,cy,dx,dy,size,steps,cycle,rest,total,period,phase,
           layer,air:isAir,localTime:phase*period});
         position(f);

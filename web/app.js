@@ -197,7 +197,7 @@
 
   function controls() {
     $('scenes').replaceChildren();
-    for (const key of card.THEMES) {
+    for (const key of Object.keys(ReefHabitats.WATER)) {
       const b = button('',()=>{
         state.theme=key;
         $('sceneName').textContent=tr(key);
@@ -445,7 +445,7 @@
     const theme=query.get('theme');
     const mode=query.get('mode')||'auto';
     const animals=query.get('pool');
-    if(card.THEMES.includes(theme))state.theme=theme;
+    if(Object.hasOwn(ReefHabitats.WATER,theme))state.theme=theme;
     if(animals && animals.length<1200) {
       const ids=Object.hasOwn(species.POOLS,animals)||animals==='all'?animals:animals.split(',');
       try {species.pool(assets.animals,ids);state.pool=ids;} catch { /* use the safe preset */ }

@@ -17,7 +17,7 @@ test('standalone page bundles all assets with no external scripts', t=>{
   const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
   assert.equal(scripts.length,2);
   for (const [,js] of scripts) new vm.Script(js);
-  assert.equal((html.match(/data:image\/png;base64/g)||[]).length,48);
+  assert.equal((html.match(/data:image\/png;base64/g)||[]).length,10*2*4+20);
   const ids=[...html.matchAll(/ id="([a-zA-Z0-9-]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
 });
