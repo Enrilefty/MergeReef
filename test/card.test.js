@@ -16,7 +16,19 @@ test('SVG is deterministic and self-contained, with a reduced-motion fallback', 
   assert.match(svg, /prefers-reduced-motion/);
   assert.doesNotMatch(svg, /<script|<foreignObject|href="http|danger|onload=/i);
   assert.match(svg, /data:image\/png;base64,/);
-  for (const t of THEMES) for (const size of [true, false]) assert.ok(background(t, size).length > 1000);
+  for (const t of THEMES) for (const size of [true, false]) {
+    const layers = background(t, size);
+    assert.deepEqual(Object.keys(layers), ['water','middle','near','edge']);
+    assert.ok(Object.values(layers).every(layer => layer.length > 850));
+    for (const [key,layer] of Object.entries(layers)) {
+      const png = Buffer.from(layer.split(',')[1],'base64');
+      assert.equal(png.readUInt32BE(16),size ? 240 : 480);
+      assert.equal(png.readUInt32BE(20),size ? 228 : 204);
+      if (key !== 'water') assert.equal(png[25],6);
+    }
+  }
+  assert.ok(svg.indexOf('class="middle"')<svg.indexOf('<use '));
+  assert.ok(svg.indexOf('class="edge"')>svg.indexOf('<use '));
   assert.throws(() => background('../private'));
 });
 

@@ -5,7 +5,8 @@
   } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies);
 })(globalThis, (core, species) => {
   'use strict';
-  const THEMES = ['lagoon', 'twilight', 'abyss'];
+  const THEMES = ['lagoon', 'twilight', 'abyss', 'lotus', 'arctic', 'ruins'];
+  const PLANES = ['water','middle','near','edge'];
   const MAX_FISH = 15;
 
   function esc(value) {
@@ -52,9 +53,10 @@
   }
 
   function svg(data, items, background, options = {}) {
-    if (!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(background)) {
+    if (!PLANES.every(key => /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(background?.[key]))) {
       throw new core.ReefError('invalidBackground');
     }
+    const plane = (key, pad = 0) => `<image class="${key}" width="${960+2*pad}" x="${-pad}" height="408" preserveAspectRatio="none" style="image-rendering:pixelated" xlink:href="${background[key]}"/>`;
     const people = core.school(data, options.bots);
     const available = species.pool(items, options.pool);
     const shown = people.slice(0, MAX_FISH);
@@ -70,6 +72,11 @@
       '.flip{animation:turn linear infinite}',
       '.bubble{animation:rise 8s linear infinite}',
       '.glint{animation:twinkle 2.4s ease-in-out infinite}',
+      '.middle{animation:swell 12s ease-in-out infinite alternate}',
+      '.near{animation:swell 8s ease-in-out infinite alternate-reverse}',
+      '.edge{animation:surge 6s ease-in-out infinite alternate}',
+      '@keyframes swell{0%{transform:translateX(-3px)}100%{transform:translateX(3px)}}',
+      '@keyframes surge{0%{transform:translateX(-7px)}100%{transform:translateX(7px)}}',
       '@keyframes turn{0%,24.9%,75.1%,100%{transform:scaleX(1)}25.1%,74.9%{transform:scaleX(-1)}}',
       '@keyframes bob{0%,100%{transform:translateY(-6px)}50%{transform:translateY(6px)}}',
       '@keyframes rise{0%{opacity:0;transform:translate(0,35px)}15%,75%{opacity:.7}100%{opacity:0;transform:translate(9px,-185px)}}',
@@ -109,10 +116,14 @@
 <defs><style>${style.join('\n')}</style><clipPath id="glass"><rect width="960" height="408" rx="18"/></clipPath>${[...defs.values()].join('')}</defs>
 <g clip-path="url(#glass)">
 <rect width="960" height="408" fill="#075088"/>
-<image width="960" height="408" style="image-rendering:pixelated" xlink:href="${background}"/>
+${plane('water')}
+${plane('middle', 4)}
 ${bubbles.join('\n')}
+${fish.filter((_,i)=>i%3!==1).join('\n')}
+${plane('near', 5)}
+${fish.filter((_,i)=>i%3===1).join('\n')}
+${plane('edge', 8)}
 <path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>
-${fish.join('\n')}
 <g transform="translate(18 16)">
   <rect width="${32+10*repo.length}" height="34" rx="9" fill="#06162c" opacity=".8"/>
   <text x="15" y="23" font-size="16" fill="#eefaff">${esc(repo)}</text>
@@ -127,5 +138,5 @@ ${fish.join('\n')}
 </g></svg>\n`;
   }
 
-  return { svg, sprite, THEMES, MAX_FISH };
+  return { svg, sprite, THEMES, PLANES, MAX_FISH };
 });

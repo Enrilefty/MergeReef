@@ -33,6 +33,7 @@ Copy the generated SVG into your project and include `![Contributor aquarium](re
 - [x] Map merged pull requests to contributors and support commit-only repos.
 - [ ] Explore a reef offline or bring a public GitHub repository.
 - [x] Pick from 24 original animals with `--pool classic|all|polar|garden|deep|festival`. Repository owners can restrict the cast with `--animals ice,tux,orion`.
+- [x] Choose the habitat with `--theme lagoon|twilight|abyss|lotus|arctic|ruins`. Four independently painted layers give fish room to swim behind the reef.
 - [x] Bring your aquarium into a README without a third-party image server.
 
 Original artwork and code are welcome. Please keep examples free of private data.

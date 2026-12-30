@@ -12,11 +12,17 @@ from PIL import Image, ImageColor, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 WATER = {
+    'arctic': ['#ecfffa', '#6fe7ff', '#31afb9', '#3185bd', '#20599f', '#1c4074', '#102249'],
+    'lotus': ['#fff7be', '#bddc72', '#4aae76', '#168276', '#0c5b5b', '#09434e', '#132a46'],
+    'ruins': ['#ffe6e0', '#efa8d1', '#906dda', '#5955c9', '#273894', '#182668', '#151648'],
     'lagoon': ['#71f8dd', '#12bfd0', '#0087b7', '#07579a', '#073a7b', '#102656', '#0b1741'],
     'twilight': ['#ffc78b', '#f48593', '#ae589b', '#71439a', '#3b398a', '#26245a', '#17123c'],
     'abyss': ['#76c7ff', '#3966cd', '#283891', '#151f65', '#111550', '#0c113b', '#070b28'],
 }
 STONE = {
+    'arctic': ['#10295b', '#1c5388', '#3972ad', '#73bbdc', '#a8faff', '#f4ffff'],
+    'lotus': ['#102643', '#143d4b', '#1d5d57', '#317c61', '#789c52', '#c8df6b'],
+    'ruins': ['#171438', '#23205a', '#34337c', '#554f9a', '#8271b7', '#f99fac'],
     'lagoon': ['#081335', '#112358', '#1c3c74', '#265894', '#318aac', '#51c4bf'],
     'twilight': ['#170e33', '#302256', '#573770', '#854880', '#c96688', '#ffb87d'],
     'abyss': ['#080729', '#13113b', '#231e6b', '#393497', '#6356c0', '#86a2eb'],
@@ -47,10 +53,10 @@ class Reef:
         w, h, r = self.w, self.h, self.rng
         # Striated sunlight fans out from the water line. Quantize the light
         # bands to keep the scene legible when magnified by an integer scale.
-        rays = [(r.uniform(-30, w+30), r.uniform(2, 27), r.uniform(.03, .18))
+        rays = [(r.uniform(-30, w+30), r.uniform(2, 27), r.uniform(.05, .22))
                 for _ in range(w // 16)]
         for y in range(h):
-            t = (y / h)**.72 * 5.99
+            t = (y / h)**.68 * 5.99
             level = int(t)
             base = blend(self.sea[level], self.sea[level+1], t - level)
             for x in range(w):
@@ -178,11 +184,11 @@ class Reef:
                 if r.random() < .47:
                     self.grass(x, y, r.randint(8, 34), pal)
                 self.rocks(x, h+23, r.randint(22, 52), h-y+18+r.randint(0, 11), pal)
-        # Small shoals in the distance leave most of the water open.
+        # The smallest shoals are silhouettes in the distant water.
         for x, y, sign in [(int(w*.19), int(h*.31), 1), (int(w*.74), int(h*.49), -1)]:
             for _ in range(9):
                 u, v = x+r.randint(-24, 24), y+r.randint(-9, 9)
-                ink = blend(self.img.getpixel((u, v)), self.sea[-1], .34)
+                ink = (*self.sea[-1], 80)
                 width = r.randint(2, 4)
                 self.d.line((u, v, u+width*sign, v), ink)
                 self.d.point((u+2*sign, v-1), ink)
@@ -217,6 +223,13 @@ class Reef:
             teal, emerald, red = blue, teal, ['#155179','#42a3bb','#77fcea','#fffac0']
         if self.theme == 'twilight':
             teal, emerald = blue, ['#38205e','#853170','#b35673','#ff9676','#ffe187']
+        if self.theme == 'ruins':
+            teal, emerald, red = blue, teal, ['#653485','#ba5598','#ef97cc','#fffaf1']
+        if self.theme == 'arctic':
+            teal, emerald = blue, teal
+            red = pink = violet = ['#253680','#417ece','#7be9ff','#f2fffa']
+        if self.theme == 'lotus':
+            teal, red, pink = emerald, ['#713153','#ca4d74','#ff8293','#fff0ca'], emerald
         for sign in [1, -1]:
             def edge(offset):
                 return offset if sign > 0 else w-1-offset
@@ -227,11 +240,20 @@ class Reef:
                 self.rocks(edge(offset), h+9, r.randint(28, 49), h-base+10, self.rock)
             self.kelp(edge(6), h-43, 69 if sign > 0 else 63, teal, sign)
             self.kelp(edge(28), h-33, 51, emerald if sign > 0 else blue, sign)
-            self.coral(edge(19), h-31, 15, red if sign > 0 else pink)
-            self.tubes(edge(43), h-33, 17, violet)
+            if self.theme in ['arctic', 'ruins', 'abyss']:
+                self.crystals(edge(32), h-29, 38)
+            elif self.theme == 'lotus':
+                self.kelp(edge(16), h-38, 94, emerald, sign)
+                self.lily(edge(35), h-43)
+            else:
+                self.coral(edge(19), h-31, 15, red if sign > 0 else pink)
+                self.tubes(edge(43), h-33, 17, violet)
             if not self.narrow:
                 self.grass(edge(64), h-21, 50, teal, 10)
-                self.coral(edge(97 if sign > 0 else 133), h-16, 9, pink if sign > 0 else red)
+                if self.theme in ['arctic', 'abyss', 'ruins']:
+                    self.crystals(edge(97 if sign > 0 else 133), h-16, 21)
+                else:
+                    self.coral(edge(97 if sign > 0 else 133), h-16, 9, pink if sign > 0 else red)
                 self.grass(edge(115 if sign > 0 else 150), h-12, 25, emerald, 6)
                 self.tubes(edge(130 if sign > 0 else 65), h-9, 13, pink if sign > 0 else red)
             for offset in range(0, span, 14):
@@ -283,13 +305,142 @@ class Reef:
             self.d.line((x+dx, y+dy-2, x+dx, y+dy+2), '#fffbad')
             self.d.line((x+dx-1, y+dy, x+dx+1, y+dy), '#fff7a0')
 
+    def crystals(self, x, y, length):
+        """Faceted clusters with bright, asymmetric edge highlights."""
+        d = self.d
+        if self.theme == 'arctic':
+            ink = ['#284b91','#337abb','#62cbea','#96f6ff','#ecffff']
+        elif self.theme == 'ruins':
+            ink = ['#562877','#a24fa4','#ef73b1','#ffa6de','#fffbe7']
+        else:
+            ink = ['#271e72','#3645af','#7b74ff','#79f8eb','#f2fffc']
+        for tilt, scale, offset in [(-.44,.76,-4), (.38,.86,6), (.1,1,0), (-.18,.57,1)]:
+            v = round(length*scale)
+            a = x+offset
+            b = a+round(v*tilt)
+            d.polygon([(a-5,y),(b-5,y-v+6),(b,y-v-2),(b+5,y-v+4),(a+5,y)], ink[0])
+            d.polygon([(a-4,y),(b-4,y-v+6),(b,y-v-1),(b+4,y-v+5),(a+3,y)], ink[1])
+            d.polygon([(a-3,y-3),(b-4,y-v+6),(b,y-v),(b+1,y-v+6)], ink[2])
+            d.polygon([(b-4,y-v+6),(b,y-v-1),(b+4,y-v+5),(b,y-v+8)], ink[3])
+            d.line((b-4,y-v+5,b,y-v-1,b+3,y-v+3), ink[4])
+            d.line((b,y-v+8,b-(b-a)//2,y-v//2+4), ink[3])
+
+    def lily(self, x, y):
+        d = self.d
+        for side in [-1, 1]:
+            d.ellipse((x+side*9-14,y-4,x+side*9+14,y+4), '#257253')
+            d.arc((x+side*9-14,y-4,x+side*9+14,y+4), 170,350,'#dcee8c',2)
+        for i in [-2, 2, -1, 1, 0]:
+            v = y - (15-abs(i)*2)
+            d.polygon([(x,y), (x+i*5-3,v+6),(x+i*6,v),(x+i*5+3,v+6)],
+                      '#f97d96' if abs(i)==2 else '#ffb3ba')
+            d.line((x+i*6,v, x+i*4+1,y-4),'#ffe5be')
+        d.rectangle((x-3,y-4,x+3,y-1),'#ffcb54')
+
+    def details(self):
+        w, h, d, r = self.w, self.h, self.d, self.rng
+        if self.theme == 'ruins':
+            # Sunken gate and stone lanterns.
+            u, v = int(w*.24), int(h*.77)
+            a,b,c = '#342061','#843d89','#ff92ab'
+            for x in [u-25,u+25]:
+                d.rectangle((x-4,v-77,x+4,v+10),a)
+                d.rectangle((x-3,v-75,x,v+9),b)
+                d.rectangle((x-6,v-11,x+6,v-6),a)
+                d.rectangle((x-7,v-55,x+7,v-52),b)
+            d.rectangle((u-34,v-58,u+34,v-55),a)
+            d.rectangle((u-33,v-60,u+33,v-58),b)
+            d.rectangle((u-34,v-67,u+34,v-63),b)
+            d.polygon([(u-45,v-78),(u-34,v-76),(u+34,v-76),(u+45,v-78),
+                       (u+37,v-69),(u-37,v-69)],a)
+            d.line((u-45,v-78,u-26,v-75,u+26,v-75,u+45,v-78),c)
+            d.rectangle((u-5,v-68,u+5,v-56),a)
+            d.rectangle((u-3,v-66,u+3,v-58),c)
+            for x in [u-35,u+35]:
+                d.line((x,v-72,x,v-52),a)
+                d.ellipse((x-4,v-52,x+4,v-40),c)
+                d.rectangle((x-2,v-48,x+2,v-43),'#ffe2a6')
+            for _ in range(52):
+                x, y = r.randrange(w), r.randrange(h-42)
+                d.line((x,y,x+2,y-1),r.choice(['#fc96c8','#ffd2c7','#c66ccd']))
+        elif self.theme == 'arctic':
+            for x in range(-20,w+5,24):
+                k = r.randint(6,25)+int(abs(x/w-.5)*27)
+                d.polygon([(x-4,0),(x+34,0),(x+19,k//2),(x+13,k),(x+2,k-8)],'#88dcef')
+                d.polygon([(x+3,0),(x+22,0),(x+17,k//2),(x+12,k-1)],'#c7f1ff')
+                d.polygon([(x-5,0),(x+34,0),(x+21,4),(x+5,7)],'#f8ffff')
+            for _ in range(80):
+                x, y = r.randrange(w), r.randrange(h-19)
+                d.point((x,y),'#ebffff')
+        elif self.theme == 'lotus':
+            for u in [15,round(.21*w),round(.83*w),w-10]:
+                v = r.randint(6,29)
+                d.line([(u,v),(u+4,v+45),(u-6,h-70),(u+2,h-20)],'#24594b',2)
+                d.arc((u-48,v-11,u+48,v+10),0,180,'#266c4b',4)
+                d.ellipse((u-46,v-9,u+46,v+3),'#8cae4b')
+                self.lily(u,v)
+            self.lily(int(w*.73),h-37)
+        elif self.theme == 'twilight':
+            x, y = int(w*.71), int(h*.70)
+            d.polygon([(x-43,y-5),(x+34,y+4),(x+53,y-3),(x+43,y+19),(x-35,y+20)],'#472457')
+            d.line((x-42,y-6,x+34,y+3,x+53,y-4),'#bb6378',3)
+            d.line((x-1,y+3,x+11,y-65),'#45255b',4)
+            d.line((x-13,y-50,x+32,y-42),'#663362',3)
+            d.polygon([(x+10,y-62),(x+27,y-58),(x+23,y-52),(x+8,y-54)],'#df7180')
+            d.line((x-34,y-4,x+12,y-62,x+42,y),'#663866')
+            for k in range(6):
+                d.rectangle((x-22+10*k,y+4+k,x-19+10*k,y+7+k),'#df8974')
+        elif self.theme == 'abyss':
+            for u in [25,55,w-65,w-22]:
+                self.crystals(u,h-40,r.randint(38,65))
+            for _ in range(20):
+                u,v = r.randint(2,w-10),r.randint(14,h-58)
+                d.line((u-1,v,u+1,v),'#8edffc')
+                d.line((u,v-2,u,v+2),'#aaeaff')
+        else:
+            # A natural arch under the tropical lagoon.
+            x,y = round(w*.75),round(h*.72)
+            d.arc((x-31,y-44,x+31,y+36),175,360,'#113f72',13)
+            d.arc((x-37,y-51,x+37,y+37),183,359,'#236591',3)
+            for dx in [-27,-14,-3,8,17,31]:
+                self.rocks(x+dx,y-28+abs(dx)//3,18,22-abs(dx)//3,
+                           ['#103b6d','#16497b','#18517c','#1e6289','#217798','#3693ae'])
+
+    def border(self):
+        """Nearest blades mask actors passing behind them."""
+        w, h, d = self.w, self.h, self.d
+        dark = ['#060e2c','#0c2049','#0c3355','#115376','#187b83']
+        for s in [1,-1]:
+            edge = 0 if s==1 else w
+            self.kelp(edge+3*s,h+3,int(h*.7),dark,s)
+            self.kelp(edge+11*s,h+12,int(h*.46),dark,s)
+            self.grass(edge+30*s,h+3,36,dark)
+            self.grass(edge+int(.27*w)*s,h+11,26,dark)
+            for x in range(6):
+                self.rocks(edge+s*x*8,h+11,23,28-x*3,(*dark,'#20988f'))
+            self.grass(edge+7*s,h+2,65,dark,6)
+        for i in range(6):
+            x = self.rng.randint(17,w-19)
+            self.grass(x,h+9,14,dark,4)
+
     def save(self):
         self.water()
+        name = self.theme + ('-small' if self.narrow else '')
         self.distance()
+        self.img.save(HERE / (name+'.png'), optimize=True)
+        self.img = Image.new('RGBA',(self.w,self.h))
+        self.d = ImageDraw.Draw(self.img)
+        self.details()
         self.floor()
+        self.img.save(HERE / (name+'-middle.png'), optimize=True)
+        self.img = Image.new('RGBA',(self.w,self.h))
+        self.d = ImageDraw.Draw(self.img)
         self.foreground()
-        name = self.theme + ('-small' if self.narrow else '') + '.png'
-        self.img.save(HERE / name, optimize=True)
+        self.img.save(HERE / (name+'-near.png'), optimize=True)
+        self.img = Image.new('RGBA',(self.w,self.h))
+        self.d = ImageDraw.Draw(self.img)
+        self.border()
+        self.img.save(HERE / (name+'-edge.png'), optimize=True)
 
 
 if __name__ == '__main__':

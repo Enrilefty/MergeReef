@@ -9,10 +9,13 @@ const card = require('../src/card.js');
 const catalog = require('./catalog.js');
 
 function background(theme = 'lagoon', small = false) {
-  if (!card.THEMES.includes(theme)) throw new Error('Expected --theme lagoon, twilight or abyss.');
-  const name = theme + (small ? '-small.png' : '.png');
-  const bytes = fs.readFileSync(path.join(__dirname, '..', 'art', name));
-  return 'data:image/png;base64,' + bytes.toString('base64');
+  if (!card.THEMES.includes(theme)) throw new Error('Expected --theme ' + card.THEMES.join(', '));
+  const name = theme + (small ? '-small' : '');
+  return Object.fromEntries(card.PLANES.map(key => {
+    const suffix = key === 'water' ? '' : '-' + key;
+    const bytes = fs.readFileSync(path.join(__dirname, '..', 'art', name + suffix + '.png'));
+    return [key,'data:image/png;base64,' + bytes.toString('base64')];
+  }));
 }
 
 function render(data, options = {}) {
@@ -32,7 +35,7 @@ async function main() {
   });
   if (opts.help || positionals.length + Number(Boolean(opts.from)) !== 1) {
     console.log('node scripts/export.js OWNER/REPO | --from reef.json\n' +
-      '  [--mode auto|pulls|commits|forks|stars] [--theme lagoon|twilight|abyss] [--pages 1..10]\n' +
+      '  [--mode auto|pulls|commits|forks|stars] [--theme ' + card.THEMES.join('|') + '] [--pages 1..10]\n' +
       '  [--pool classic|all|polar|garden|deep|festival | --animals ice,orion]\n' +
       '  [--bots] [--out out/reef.svg] [--snapshot out/reef.json]');
     if (!opts.help) process.exitCode = 1;
