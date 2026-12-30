@@ -137,7 +137,7 @@
     $('source').textContent=tr(meta.published?'captured':{demo:'sample',file:'localData',public:'live'}[source]);
     $('repoLabel').textContent=data.repo;
     $('repoLabel').title=data.repo;
-    $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('contributors'));
+    $('sea').setAttribute('aria-label',data.repo+' · '+$('stats').textContent+'. '+tr('profiles'));
     $('note').textContent = [
       meta.published?tr('capturedNote')+(data.commits[0]?.committedAt.slice(0,10)||''):'',
       source==='demo'?tr('demoNote'):source==='file'?tr('offlineNote'):'',

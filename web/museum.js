@@ -102,6 +102,7 @@ window.ReefMuseum = function createMuseum(ui) {
       const first=firstSeen.get((f.person.local?'git:':'')+f.person.author.toLowerCase());
       f.hidden=first!==undefined && first>selected;
     }
+    tank.syncChoices();
     if (selected===items.length-1 && !playing && !fromInput) tank.focus=null;
     tank.draw();
   }

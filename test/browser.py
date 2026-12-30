@@ -32,6 +32,80 @@ def fake_api(route):
     return route.fulfill(json=rows, headers={'Access-Control-Allow-Origin':'*'})
 
 
+def keyboard(browser, width, lang):
+    page = browser.new_page(viewport={'width':width,'height':900},locale=lang,reduced_motion='reduce')
+    page.set_default_timeout(5000)
+    page.route('https://api.github.com/**',fake_api)
+    errors = []
+    page.on('pageerror',lambda event:errors.append(str(event)))
+    page.goto(url)
+    sea = page.locator('#sea')
+    # Canvas fallback children participate in the accessibility tree without CSS boxes.
+    options = sea.locator('[role="option"]')
+    selected = sea.locator('[role="option"][aria-selected="true"]')
+    page.locator('#expand').focus()
+    page.keyboard.press('Tab')
+    assert sea.evaluate("el => el.matches(':focus-visible')")
+    assert page.locator('#pause').get_attribute('aria-pressed')=='true'
+    first = selected.text_content()
+    page.keyboard.press('ArrowRight')
+    second = selected.text_content()
+    assert second != first
+    assert sea.evaluate("el => document.getElementById(el.getAttribute('aria-activedescendant')).textContent") == second
+    page.keyboard.press('Enter')
+    assert page.text_content('#dialogTitle') == second
+    page.keyboard.press('ArrowLeft')
+    page.keyboard.press('Escape')
+    assert sea.evaluate("el => el === document.activeElement")
+    assert selected.text_content() == second
+    page.keyboard.press('ArrowLeft')
+    assert selected.text_content() == first
+    page.locator('#repo').press('ArrowRight')
+    assert selected.text_content() == first
+
+    # Reveal just the first record, then bring everyone back.
+    page.locator('.timeline').press('Home')
+    assert options.count() == 1
+    only = selected.text_content()
+    assert only in page.text_content('#memento')
+    page.set_viewport_size({'width':width-8,'height':900})
+    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+    sea.press('ArrowRight')
+    assert selected.text_content() == only
+    page.locator('.timeline').press('ArrowRight')
+    assert page.locator('.timeline').input_value() == '1'
+    page.locator('.timeline').press('End')
+    assert page.locator('#pause').get_attribute('aria-pressed')=='true'
+
+    base = url.split('?')[0]
+    page.goto(base+'?repo=example%2Fclams&mode=pulls&theme=lagoon')
+    page.wait_for_selector('#pageControls')
+    names = options.all_text_contents()
+    assert len(names)==24
+    sea.press('ArrowLeft')
+    assert selected.text_content() == names[-1]
+    sea.press('ArrowRight')
+    assert selected.text_content() == names[0]
+    page.click('#next')
+    assert selected.text_content() not in names
+    page.evaluate("window.open = href => { window.profile = href; }")
+    sea.press('Enter')
+    assert page.evaluate('window.profile') == 'https://github.com/'+selected.text_content()[1:]
+    page.click('[data-mode="commits"]')
+    page.wait_for_selector('[data-mode="commits"][aria-pressed="true"]')
+    assert selected.text_content() == '@kelp'
+    page.goto(base+'?repo=empty%2Freef&mode=pulls')
+    page.wait_for_selector('#empty')
+    sea.press('ArrowRight')
+    sea.press('Enter')
+    assert not options.count()
+    assert not sea.get_attribute('aria-activedescendant')
+    assert not page.locator('#dialog').is_visible()
+    assert not errors, errors
+    print(width,lang,'keyboard OK')
+    page.close()
+
+
 def run(browser, folder, width, lang):
     page = browser.new_page(viewport={'width':width,'height':900},locale=lang,accept_downloads=True)
     page.set_default_timeout(5000)
@@ -186,5 +260,6 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         browser = pw.chromium.launch()
         for width,lang in [(1366,'zh-CN'),(390,'en-US'),(320,'zh-CN')]:
+            keyboard(browser, width, lang)
             run(browser, Path(tmp), width,lang)
         browser.close()

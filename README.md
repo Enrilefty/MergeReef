@@ -28,6 +28,14 @@ Copy the generated SVG into your project and include `![Contributor aquarium](re
 | `--mode forks` | Owners of recent public forks · 公开 Fork 的所有者 |
 | `--mode stars` | Public Star count grouped into up to 15 shoals · 按公开总数分组，不读取点赞者身份 |
 
+## Keyboard walkthrough · 键盘操作
+
+Run `npm run build` and open `out/site/index.html`. Tab past the enlarge button into the reef. Look for the inset outline and the selected animal's name. Press Right and Left to cycle through the visible animals on this page. Enter works like a click. In the demo it opens the author's records. Press Escape to return to the same animal. Linked authors open their GitHub profile.
+
+Try moving the replay slider to the start and tabbing back to the reef. Only animals already present can be selected. The roster remains available from the author count.
+
+用 Tab 键从放大按钮移到栖息地，用左右方向键选择当前页可见的动物。按回车键打开示例记录或作者主页，按 Esc 键关闭记录并返回原来的动物。拖动回放进度条后，只能选中已经出现的动物。点击作者人数仍可打开名册。
+
 ## In development · 开发中
 
 - [x] Map merged pull requests to contributors and support commit-only repos.

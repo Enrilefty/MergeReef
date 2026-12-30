@@ -75,7 +75,7 @@
     ctx.restore();
   }
 
-  function name(fish) { return (fish.person.local || fish.person.star ? '' : '@') + fish.person.author; }
+  function name(person) { return (person.local || person.star ? '' : '@') + person.author; }
 
   class Tank {
     constructor(canvas, controls) {
@@ -89,6 +89,9 @@
       this.paused = media.matches;
       this.hovered = null;
       this.focus = null;
+      this.choices = [];
+      this.selected = null;
+      this.navigating = false;
       this.visible = true;
       this.last = 0;
       this.frame = null;
@@ -105,6 +108,29 @@
         this.refresh();
       }).observe(canvas);
       document.addEventListener('visibilitychange', () => this.refresh());
+      canvas.addEventListener('focus', () => {
+        this.navigating = canvas.matches(':focus-visible');
+        this.draw();
+      });
+      canvas.addEventListener('blur', () => {
+        this.navigating = false;
+        this.draw();
+      });
+      canvas.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || !this.selected) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (!e.repeat) controls.select(this.selected);
+          return;
+        }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        this.navigating = true;
+        const count = this.choices.length;
+        const next = this.choices.indexOf(this.selected) + (e.key === 'ArrowRight' ? 1 : -1);
+        this.choose((next + count) % count);
+        this.draw();
+      });
       canvas.addEventListener('pointermove', e => {
         if (e.pointerType === 'touch') return;
         const [x,y] = this.point(e);
@@ -129,6 +155,35 @@
         else if (!this.paused) this.engine.drop?.(this.scene,x,y);
         else controls.pause(false);
       });
+    }
+
+    // Keep accessible options in page order. Animation frames only paint the selection.
+    syncChoices() {
+      const people = this.scene.fish.filter(f => !f.hidden).map(f => f.person);
+      if (people.length === this.choices.length && people.every((p,i) => p === this.choices[i])) return;
+      this.choices = people;
+      this.canvas.replaceChildren(...people.map((person,i) => {
+        const option = document.createElement('span');
+        option.id = 'swimmer-' + i;
+        option.setAttribute('role','option');
+        option.textContent = name(person);
+        return option;
+      }));
+      this.choose(Math.max(0,people.indexOf(this.selected)));
+    }
+
+    choose(index) {
+      this.selected = this.choices[index] || null;
+      const previous = this.canvas.querySelector('[aria-selected="true"]');
+      const option = this.canvas.children[index];
+      if (previous === option) return;
+      previous?.removeAttribute('aria-selected');
+      if (!option) {
+        this.canvas.removeAttribute('aria-activedescendant');
+        return;
+      }
+      option.setAttribute('aria-selected','true');
+      this.canvas.setAttribute('aria-activedescendant',option.id);
     }
 
     hover() {
@@ -192,6 +247,8 @@
 
     fill() {
       const s = this.scene;
+      // Resizing rebuilds the sprites without changing the replay position.
+      const hidden = new Set(s.fish.filter(f => f.hidden).map(f => f.person));
       s.fish = this.wild
         ? ReefTrails.layout(this.people,this.items,this.repo,this,s.width,s.height)
         : motion.layout(this.people,s.width,s.height);
@@ -200,6 +257,7 @@
       s.tracks=[];
       s.call=null;
       for (const [i,f] of s.fish.entries()) {
+        f.hidden = hidden.has(f.person);
         if (this.wild) {
           atlas(f.item,()=>this.draw());
           continue;
@@ -213,6 +271,7 @@
       this.hovered = null;
       this.pointer = null;
       s.held = null;
+      this.syncChoices();
       this.refresh();
     }
 
@@ -248,9 +307,10 @@
         ctx.drawImage(this.planes[key],offset-pad,0,w+2*pad,h);
       };
       layer('water',0);
+      const current = this.navigating && fish.find(f => f.person === this.selected);
       const drawDepth = n => {
         for (const f of fish) {
-          if (f.hidden || f === this.hovered || f.person === this.focus || f.layer!==n) continue;
+          if (f.hidden || f === current || f === this.hovered || f.person === this.focus || f.layer!==n) continue;
           this.actor(f,false);
         }
       };
@@ -296,8 +356,9 @@
       }
       if (this.controls.overlay) this.controls.overlay(ctx,w,h,t);
       for (const f of fish) {
-        if (!f.hidden && (f === this.hovered || f.person === this.focus)) this.actor(f,true);
+        if (!f.hidden && f !== current && (f === this.hovered || f.person === this.focus)) this.actor(f,true);
       }
+      if (current) this.actor(current,true);
     }
 
     actor(f,active) {
@@ -315,8 +376,8 @@
       if (!active && f.layer===0 && this.scene.fish.length>2) ctx.globalAlpha=.9;
       body(ctx,f.item,f.beat);
       ctx.restore();
-      if (f===this.hovered) {
-        nickname(ctx,name(f),x,Math.max(15,y-7*z-14),this.scene.width);
+      if (f===this.hovered || (this.navigating && f.person===this.selected)) {
+        nickname(ctx,name(f.person),x,Math.max(15,y-7*z-14),this.scene.width);
       } else if (t-f.ateAt < .98) {
         heart(ctx,x-10,y-7*z-Math.floor((t-f.ateAt)*22));
       }
@@ -377,9 +438,9 @@
       }
       wildBody(ctx,f.item,frame,held||f.idle);
       ctx.restore();
-      if (held) {
+      if (held || (this.navigating && f.person===this.selected)) {
         const top=y-f.item.height*z*(f.air?.5:1)-12;
-        nickname(ctx,name(f),x,Math.max(15,top),this.scene.width);
+        nickname(ctx,name(f.person),x,Math.max(15,top),this.scene.width);
       }
     }
   }
