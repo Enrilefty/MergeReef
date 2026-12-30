@@ -1,9 +1,10 @@
 /* Self-contained SVG for GitHub's image sandbox: no scripts, fonts or network. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'));
-  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses);
-})(globalThis, (core, species, poses) => {
+    module.exports = factory(require('./core.js'), require('./species.js'), require('./poses.js'),
+      require('./history.js'), require('./gifts.js'));
+  } else root.ReefCard = factory(root.ReefCore, root.ReefSpecies, root.ReefPoses,root.ReefHistory,root.ReefGifts);
+})(globalThis, (core, species, poses, history, gifts) => {
   'use strict';
   const THEMES = ['lagoon', 'twilight', 'abyss', 'lotus', 'arctic', 'ruins'];
   const PLANES = ['water','middle','near','edge'];
@@ -59,6 +60,22 @@
       left -= count;
     }
     return slots;
+  }
+
+  function keepsakes(data, bots) {
+    if (!data.pulls) return '';
+    const recent=data.pulls.filter(row=>bots || !row.bot).slice(0,6).reverse();
+    return recent.map((row,i)=>{
+      const key=history.gift(data.repo,row.number);
+      const x=480+(i-(recent.length-1)/2)*45;
+      const y=350+Math.round(7*Math.sin(i*1.7));
+      return `<g transform="translate(${x} ${y})"><title>PR #${row.number}</title>
+        <ellipse cx="0" cy="17" rx="18" ry="4" fill="#091739" opacity=".74"/>
+        <g class="bob" style="animation-delay:${-i*.53}s">
+          <g transform="scale(2.5) translate(-6 -6)" shape-rendering="crispEdges">${gifts.svg(key)}</g>
+          <path class="glint" fill="#feffcd" d="M12 -23h2v4h3v2h-3v4h-2v-4h-3v-2h3Z"/>
+        </g></g>`;
+    }).join('');
   }
 
   function svg(data, items, background, options = {}) {
@@ -145,6 +162,7 @@ ${plane('middle', 4)}
 ${bubbles.join('\n')}
 ${fish.filter((_,i)=>i%3!==1).join('\n')}
 ${plane('near', 5)}
+${keepsakes(data,options.bots)}
 ${fish.filter((_,i)=>i%3===1).join('\n')}
 ${plane('edge', 8)}
 <path class="glint" fill="#fffcb3" d="M736 304h3v6h5v3h-5v6h-3v-6h-5v-3h5z"/>
