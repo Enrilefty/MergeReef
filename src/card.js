@@ -28,9 +28,11 @@
     return pathsFor(species.runs(species.validate(item)));
   }
 
-  function swimmer(item) {
-    return poses.parts(item).map(([part,runs]) =>
-      '<g class="part-' + part + '">' + pathsFor(runs) + '</g>').join('');
+  function swimmer(item,used) {
+    return poses.parts(item).map(([part,runs]) => {
+      used.add(part);
+      return '<g class="part-' + part + '">' + pathsFor(runs) + '</g>';
+    }).join('');
   }
 
   function nameTag(person, scale) {
@@ -58,7 +60,7 @@
       const range = count === 1 ? 550 : 820;
       for (let col = 0; col < count; col++) {
         const x = 480 - range / 2 + (col + .5) * range / count;
-        const travel = (count === 1 ? 368 : count === 2 ? 133 : count === 3 ? 83 : count === 4 ? 60 : 42);
+        const travel = (count === 1 ? 327 : count === 2 ? 133 : count === 3 ? 83 : count === 4 ? 60 : 42);
         slots.push({ x: Math.round(x), y:y+(count>1 ? (col+row*2)%3*10-10 : 0), travel });
       }
       left -= count;
@@ -104,7 +106,7 @@
       '.resident:hover .nickname,.resident:focus .nickname{opacity:1}',
       '.resident:hover>g>g,.resident:focus>g>g{animation-play-state:paused!important}',
       '.edge,.near,.bubble,.glint{pointer-events:none}',
-      wild ? atlas.STYLE : poses.style(),
+      wild ? atlas.STYLE : '',
       '.bob{animation:bob 4s ease-in-out infinite}',
       '.flip{animation:turn linear infinite}',
       '.bubble{animation:rise 8s linear infinite}',
@@ -124,7 +126,7 @@
       '@keyframes twinkle{0%,100%{opacity:.08}50%{opacity:1}}',
       '@media(prefers-reduced-motion:reduce){*{animation:none!important}}'
     ];
-    const defs = new Map();
+    const defs = new Map(), used=new Set();
     const fish = shown.map((person, i) => {
       if (wild) {
         const f=slots[i];
@@ -135,12 +137,12 @@
       const solo = shown.length === 1;
       const scale = solo ? 7.2 : shown.length <= 4 ? 4.6 : shown.length <= 8 ? 3.8 : 3.3;
       const item = habitats.pick(available, person, data.repo,options);
-      if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + swimmer(item) + '</g>');
+      if (!defs.has(item.id)) defs.set(item.id, '<g id="s-' + item.id + '">' + swimmer(item,used) + '</g>');
       const gait = poses.gait(item.id);
       const cycle = {dart:1.8,glide:3.5,pulse:1.87,scuttle:2.4}[gait];
       const duration = Math.round(7+travel/28) + (person.seed % 5) + Number(gait==='pulse')*2;
       const delay = solo ? 0 : -Math.round((person.seed % 91) / 100 * duration*100)/100;
-      const dive = solo ? 69 : shown.length<=4 ? 22 : 12;
+      const dive = solo ? 58 : shown.length<=4 ? 22 : 12;
       const turns = [[0,0,0,1],[9,.46,-.46,1],[17,.82,.1,.94],[22,.97,.84,.87],
         [25,1,1,.84],[30,.926,.5,.82],[37,.63,-.1,.82],[49,.07,-.42,.85],
         [60,-.49,.31,.94],[70,-.94,.97,1],[75,-1,.7,1.02],[80,-.95,.08,1.03],
@@ -159,6 +161,7 @@
         </g>
       </g>`);
     });
+    if(!wild)style.push(poses.style(used));
     const bubbles = Array.from({ length: wild?0:21 }, (_, i) => {
       const x = 43 + (i * 239) % 865;
       const y = 207 + (i * 53) % 141;
