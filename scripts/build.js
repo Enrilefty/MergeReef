@@ -11,6 +11,7 @@ const config = require('../src/config.js');
 const history = require('../src/history.js');
 const catalog = require('./catalog.js');
 const { background, atlases } = require('./export.js');
+const { samples } = require('./public-samples.js');
 
 function build(options = {}) {
   const animals = catalog();
@@ -22,7 +23,8 @@ function build(options = {}) {
   }
   const archive = options.archive ? JSON.parse(fs.readFileSync(options.archive,'utf8')) : null;
   if (archive && history.open(archive).repo !== owner.repo) throw new Error('Wrong repository archive.');
-  const assets = { animals,owner,scenes,demo,archive,atlases:atlases() };
+  const published=options.samples ? samples(JSON.parse(fs.readFileSync(options.samples,'utf8'))) : [];
+  const assets = { animals,owner,scenes,demo,archive,published,atlases:atlases() };
   const icon = species.pool(animals,['tangerine'])[0];
   const favicon = 'data:image/svg+xml;base64,'+Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 14" shape-rendering="crispEdges">'+
@@ -43,7 +45,7 @@ function build(options = {}) {
 }
 
 if(require.main===module) {
-  const bytes = build({archive:process.argv[2]});
+  const bytes = build({archive:process.argv[2],samples:process.argv[3]});
   console.log('Built out/site/index.html ·',bytes,'bytes');
 }
 module.exports = {build};

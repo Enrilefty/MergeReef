@@ -29,3 +29,20 @@ sample. A new deployment is independent of images previously committed to README
 
 `scripts/pages.js` only prepares a local branch. It refuses to replace a branch
 with an unexpected file list and never pushes or requests account permissions.
+
+## Optional public snapshots
+
+To make a published commit scene work offline or during GitHub API rate
+limits, include a publication-time snapshot. The signed-in CLI checks that
+each requested repository is public and belongs to the configured owner.
+The sample contains at most 100 recent commits per repository, without
+titles, email addresses or commit bodies. Review the sample before use.
+
+```sh
+node scripts/public-samples.js owner/repo
+node scripts/build.js out/history.json out/public-samples.json
+node scripts/pages.js out/history.json out/public-samples.json
+```
+
+Only pass output from the public sampler to these commands. Never include
+private repository files in a Pages build.

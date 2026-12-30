@@ -13,7 +13,7 @@ function ref(name) {
   return git(['for-each-ref','--format=%(objectname)',name]) || null;
 }
 
-function prepare(archive) {
+function prepare(archive,samples) {
   const source = git(['rev-parse','HEAD']);
   const expected = ref('refs/remotes/origin/main');
   if (source !== expected || git(['status','--porcelain','--untracked-files=normal'])) {
@@ -31,7 +31,7 @@ function prepare(archive) {
     const files=git(['ls-tree','--name-only',parent]).split('\n');
     if (files.join(',')!=='.nojekyll,index.html') throw new Error('Refusing to replace an unrelated Pages site.');
   }
-  build({archive});
+  build({archive,samples});
   const html=git(['hash-object','-w','out/site/index.html']);
   const empty=git(['hash-object','-w','--stdin'],'');
   const tree=git(['mktree'],'100644 blob '+empty+'\t.nojekyll\n100644 blob '+html+'\tindex.html\n');
@@ -44,4 +44,4 @@ function prepare(archive) {
   console.log('Prepared gh-pages',id,'· review with git ls-tree gh-pages before pushing.');
 }
 
-if(require.main===module)prepare(process.argv[2]);
+if(require.main===module)prepare(process.argv[2],process.argv[3]);
