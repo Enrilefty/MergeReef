@@ -1,0 +1,222 @@
+{
+  "format": "mergereef/1",
+  "repo": "coral-lab/tidepool",
+  "pulls": [
+    {
+      "number": 128,
+      "author": "soda",
+      "title": "Draw a citrus clownfish",
+      "mergedAt": "2026-11-27T18:00:00.000Z"
+    },
+    {
+      "number": 127,
+      "author": "kiwi",
+      "title": "Polish the mobile layout",
+      "mergedAt": "2026-11-27T17:00:00.000Z"
+    },
+    {
+      "number": 126,
+      "author": "finn",
+      "title": "Add an offline preview",
+      "mergedAt": "2026-11-26T16:00:00.000Z"
+    },
+    {
+      "number": 125,
+      "author": "yuki",
+      "title": "Translate the field guide",
+      "mergedAt": "2026-11-25T15:00:00.000Z"
+    },
+    {
+      "number": 124,
+      "author": "cosmo",
+      "title": "Animate the octopus",
+      "mergedAt": "2026-11-24T14:00:00.000Z"
+    },
+    {
+      "number": 123,
+      "author": "moss",
+      "title": "Add a shallow reef palette",
+      "mergedAt": "2026-11-23T13:00:00.000Z"
+    },
+    {
+      "number": 122,
+      "author": "nami",
+      "title": "Show the latest merged PR first",
+      "mergedAt": "2026-11-23T18:00:00.000Z"
+    },
+    {
+      "number": 121,
+      "author": "fugu",
+      "title": "Add high-contrast labels",
+      "mergedAt": "2026-11-22T17:00:00.000Z"
+    },
+    {
+      "number": 120,
+      "author": "echo",
+      "title": "Let the fish follow crumbs",
+      "mergedAt": "2026-11-21T16:00:00.000Z"
+    },
+    {
+      "number": 119,
+      "author": "tofu",
+      "title": "Restore the last habitat",
+      "mergedAt": "2026-11-20T15:00:00.000Z"
+    },
+    {
+      "number": 118,
+      "author": "juno",
+      "title": "Support touch drawing",
+      "mergedAt": "2026-11-19T14:00:00.000Z"
+    },
+    {
+      "number": 117,
+      "author": "inky",
+      "title": "Light the night reef",
+      "mergedAt": "2026-11-19T13:00:00.000Z"
+    },
+    {
+      "number": 116,
+      "author": "finn",
+      "title": "Trace the treasure map",
+      "mergedAt": "2026-11-18T18:00:00.000Z"
+    },
+    {
+      "number": 115,
+      "author": "fugu",
+      "title": "Add a quiet motion mode",
+      "mergedAt": "2026-11-17T17:00:00.000Z"
+    },
+    {
+      "number": 114,
+      "author": "finn",
+      "title": "Show the last active reef",
+      "mergedAt": "2026-11-16T16:00:00.000Z"
+    },
+    {
+      "number": 113,
+      "author": "nami",
+      "title": "Share a snapshot without a login",
+      "mergedAt": "2026-11-15T15:00:00.000Z"
+    },
+    {
+      "number": 112,
+      "author": "moss",
+      "title": "Trim the generated SVG",
+      "mergedAt": "2026-11-15T14:00:00.000Z"
+    },
+    {
+      "number": 111,
+      "author": "nami",
+      "title": "Add keyboard navigation",
+      "mergedAt": "2026-11-14T13:00:00.000Z"
+    },
+    {
+      "number": 110,
+      "author": "tofu",
+      "title": "Paint a sunrise palette",
+      "mergedAt": "2026-11-13T18:00:00.000Z"
+    },
+    {
+      "number": 109,
+      "author": "finn",
+      "title": "Fix small screen controls",
+      "mergedAt": "2026-11-12T17:00:00.000Z"
+    },
+    {
+      "number": 108,
+      "author": "cosmo",
+      "title": "Make the fish turn around",
+      "mergedAt": "2026-11-11T16:00:00.000Z"
+    },
+    {
+      "number": 107,
+      "author": "kiwi",
+      "title": "Add a sample gallery",
+      "mergedAt": "2026-11-11T15:00:00.000Z"
+    },
+    {
+      "number": 106,
+      "author": "soda",
+      "title": "Save the editor draft",
+      "mergedAt": "2026-11-10T14:00:00.000Z"
+    },
+    {
+      "number": 105,
+      "author": "kiwi",
+      "title": "Update install notes",
+      "mergedAt": "2026-11-09T13:00:00.000Z"
+    },
+    {
+      "number": 104,
+      "author": "cosmo",
+      "title": "Test SVG export",
+      "mergedAt": "2026-11-08T18:00:00.000Z"
+    },
+    {
+      "number": 103,
+      "author": "cosmo",
+      "title": "Add an eraser cursor",
+      "mergedAt": "2026-11-07T17:00:00.000Z"
+    },
+    {
+      "number": 102,
+      "author": "inky",
+      "title": "Test palette validation",
+      "mergedAt": "2026-11-07T16:00:00.000Z"
+    },
+    {
+      "number": 101,
+      "author": "echo",
+      "title": "Pause the aquarium while hidden",
+      "mergedAt": "2026-11-06T15:00:00.000Z"
+    },
+    {
+      "number": 100,
+      "author": "fugu",
+      "title": "Keep artist attribution",
+      "mergedAt": "2026-11-05T14:00:00.000Z"
+    },
+    {
+      "number": 99,
+      "author": "echo",
+      "title": "Localize the tooltips",
+      "mergedAt": "2026-11-04T13:00:00.000Z"
+    },
+    {
+      "number": 98,
+      "author": "nami",
+      "title": "Add a focus ring",
+      "mergedAt": "2026-11-03T18:00:00.000Z"
+    },
+    {
+      "number": 97,
+      "author": "inky",
+      "title": "Collect bugs in a clear template",
+      "mergedAt": "2026-11-03T17:00:00.000Z"
+    },
+    {
+      "number": 96,
+      "author": "nami",
+      "title": "Document the snapshot format",
+      "mergedAt": "2026-11-02T16:00:00.000Z"
+    },
+    {
+      "number": 95,
+      "author": "yuki",
+      "title": "Support a local snapshot",
+      "mergedAt": "2026-11-01T15:00:00.000Z"
+    },
+    {
+      "number": 94,
+      "author": "finn",
+      "title": "Clarify the offline guide",
+      "mergedAt": "2026-10-31T14:00:00.000Z"
+    },
+    {
+      "number": 93,
+      "author": "juno",
+      "title": "Explain species selection",
+      "mergedAt": "2026-10-30T13:00:00.000Z"
+    }
+  ]
+}
