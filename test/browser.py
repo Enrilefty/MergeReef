@@ -145,6 +145,9 @@ def run(browser, folder, width, lang):
     page.goto(url.split('?')[0]+'?repo=example%2Fclams&mode=pulls&theme=desert')
     page.wait_for_function("document.getElementById('repoLabel').textContent==='example/clams'")
     assert page.text_content('#animalCount')=='5'
+    page.click('#export')
+    assert 'seed=0' in page.input_value('textarea.code')
+    page.click('#close')
     page.click('#people')
     page.locator('.list button').first.click()
     page.click('#pin')
@@ -177,6 +180,24 @@ def run(browser, folder, width, lang):
     card=download.value.path().read_text(encoding='utf-8')
     assert 's-fennec' in card and 's-koi' not in card
     assert 'href="https://github.com/fin51"' in card
+    page.click('#close')
+    # Table settings and the owner's theme must not replace the existing cast
+    # until the corresponding public sample arrives.
+    if not page.evaluate('ReefAssets.published.length'):
+        page.click('[data-scene=wetland]')
+        page.route('https://api.github.com/**',lambda r:r.abort())
+        page.click('#ours')
+        page.wait_for_selector('#feedback')
+        assert page.text_content('#repoLabel')=='example/clams'
+        page.click('#lang')
+        assert page.locator('[data-scene=wetland]').get_attribute('aria-pressed')=='true'
+        page.click('#export')
+        assert 'theme=wetland' in page.input_value('textarea.code')
+        assert 'pin=' not in page.input_value('textarea.code')
+        page.click('#close')
+    page.goto(url.split('?')[0]+'?theme=rainforest&seed=0')
+    page.click('#export')
+    assert 'seed=0' in page.input_value('textarea.code')
     assert not errors, errors
     print(width,lang,'OK')
     page.close()

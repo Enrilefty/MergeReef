@@ -49,7 +49,7 @@ async function main() {
     console.log('node scripts/export.js OWNER/REPO | --from reef.json | --config reef.config.json\n' +
       '  [--mode auto|pulls|commits|forks|stars] [--theme ' + card.THEMES.join('|') + '] [--pages 1..10]\n' +
       '  [--pool native|classic|all|polar|garden|deep|festival | --animals fennec,camel]\n' +
-      '  [--seed 1..4294967295 | --shuffle]\n' +
+      '  [--seed 0..4294967295 | --shuffle]\n' +
       '  [--bots] [--out out/reef.svg] [--snapshot out/reef.json]');
     if (!opts.help) process.exitCode = 1;
     return;
