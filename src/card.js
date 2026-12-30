@@ -22,7 +22,7 @@
   }
 
   function nameTag(person, scale) {
-    const label = (person.local ? '' : '@') + person.author;
+    const label = (person.local || person.star ? '' : '@') + person.author;
     const text = label.length > 20 ? label.slice(0, 18) + '…' : label;
     const w = text.length * 9.1 + 22;
     return `<g transform="translate(0 ${-7 * scale - 21})">
@@ -58,10 +58,10 @@
     const people = core.school(data, options.bots);
     const shown = people.slice(0, MAX_FISH);
     const slots = positions(shown.length);
-    const type = data.format === core.COMMIT_VERSION ? 'COMMIT' : 'PR';
+    const type = { commits: 'COMMIT AUTHOR', pulls: 'PR AUTHOR', forks: 'FORK OWNER', stars: 'STAR' }[core.kind(data)];
+    const count = data.stars ?? people.length;
     const caption = (options.demo ? 'DEMO  ·  ' : '') + (shown.length < people.length
-      ? shown.length + '/' + people.length : people.length) + ' ' + type +
-      (people.length === 1 ? ' AUTHOR' : ' AUTHORS');
+      ? shown.length + '/' + count : count) + ' ' + type + (count === 1 ? '' : 'S');
     const title = data.repo + ' · ' + caption + ' · MergeReef';
     const style = [
       'text{font-family:ui-monospace,Consolas,monospace;font-weight:bold}',

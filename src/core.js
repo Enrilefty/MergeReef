@@ -10,6 +10,9 @@
   const LOGIN = /^[a-z\d](?:[a-z\d-]{0,38})(?:\[bot\])?$/i;
   const FILE_VERSION = 'mergereef/1';
   const COMMIT_VERSION = 'mergereef/commits/1';
+  const FORK_VERSION = 'mergereef/forks/1';
+  const STAR_VERSION = 'mergereef/stars/1';
+  const FORMATS = { pulls: FILE_VERSION, commits: COMMIT_VERSION, forks: FORK_VERSION, stars: STAR_VERSION };
 
   class ReefError extends Error {
     constructor(code, detail) {
@@ -36,17 +39,18 @@
         .slice(0, limit).join('') : '';
   }
 
+  function identity(row, key, error) {
+    const { author, bot } = row ?? {};
+    const date = row?.[key];
+    if (typeof author !== 'string' || !LOGIN.test(author) || typeof date !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(date) ||
+        !Number.isFinite(Date.parse(date))) throw new ReefError(error);
+    return { author, [key]: new Date(date).toISOString(), bot: bot === true || /\[bot\]$/i.test(author) };
+  }
+
   function pull(row) {
-    const { author, number, mergedAt } = row ?? {};
-    if (!Number.isSafeInteger(number) || number < 1 || typeof author !== 'string' ||
-        !LOGIN.test(author) || typeof mergedAt !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(mergedAt) ||
-        !Number.isFinite(Date.parse(mergedAt))) throw new ReefError('invalidPull');
-    return {
-      number, author, title: plain(row.title, 180),
-      mergedAt: new Date(mergedAt).toISOString(),
-      bot: row.bot === true || /\[bot\]$/i.test(author)
-    };
+    if (!Number.isSafeInteger(row?.number) || row.number < 1) throw new ReefError('invalidPull');
+    return { number: row.number, title: plain(row.title, 180), ...identity(row, 'mergedAt', 'invalidPull') };
   }
 
   /** A snapshot contains only explicit, displayable merged PR fields. */
@@ -66,6 +70,8 @@
     let file;
     try { file = JSON.parse(text); } catch { throw new ReefError('invalidFile'); }
     if (file?.format === COMMIT_VERSION) return commitSnapshot(file.repo, file.commits);
+    if (file?.format === FORK_VERSION) return forkSnapshot(file.repo, file.forks);
+    if (file?.format === STAR_VERSION) return starSnapshot(file.repo, file.stars);
     if (file?.format !== FILE_VERSION) throw new ReefError('invalidFile');
     return snapshot(file.repo, file.pulls);
   }
@@ -88,11 +94,9 @@
       if (typeof row?.sha !== 'string' || !/^[0-9a-f]{40}$/i.test(row.sha)) {
         throw new ReefError('invalidCommit');
       }
-      const { author, bot, title, mergedAt: committedAt } = pull({
-        ...row, number: 1, mergedAt: row.committedAt
-      });
+      const person = identity(row, 'committedAt', 'invalidCommit');
       const sha = row.sha.toLowerCase();
-      if (!seen.has(sha)) seen.set(sha, { sha, author, title, committedAt, bot, local: row.local === true });
+      if (!seen.has(sha)) seen.set(sha, { sha, ...person, title: plain(row.title, 180), local: row.local === true });
     }
     const commits = [...seen.values()].sort((a, b) =>
       b.committedAt.localeCompare(a.committedAt) || b.sha.localeCompare(a.sha));
@@ -115,8 +119,53 @@
     }));
   }
 
+  function forkSnapshot(repo, rows) {
+    if (!Array.isArray(rows) || rows.length > MAX_PULLS) throw new ReefError('invalidFile');
+    const seen = new Map();
+    for (const row of rows) {
+      const person = identity(row, 'createdAt', 'invalidFork');
+      const fork = slug(row.fork);
+      const key = fork.toLowerCase();
+      if (key.split('/')[0] !== person.author.toLowerCase()) throw new ReefError('invalidFork');
+      if (!seen.has(key)) seen.set(key, { fork, ...person });
+    }
+    const forks = [...seen.values()].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    return { format: FORK_VERSION, repo: slug(repo), forks };
+  }
+
+  function fromForks(repo, rows) {
+    if (!Array.isArray(rows)) throw new ReefError('badResponse');
+    return forkSnapshot(repo, rows.filter(row => row?.owner?.login && !row.private).map(row => ({
+      author: row.owner.login, bot: row.owner.type === 'Bot', fork: row.full_name, createdAt: row.created_at
+    })));
+  }
+
+  // Stars are an aggregate. No request for stargazer identities, even for a small count.
+  function starSnapshot(repo, stars) {
+    if (!Number.isSafeInteger(stars) || stars < 0) throw new ReefError('invalidStars');
+    return { format: STAR_VERSION, repo: slug(repo), stars };
+  }
+
+  function kind(data) {
+    return Object.keys(FORMATS).find(k => FORMATS[k] === data.format);
+  }
+
   function records(data) {
-    return data.format === COMMIT_VERSION ? data.commits : data.pulls;
+    if (kind(data) === 'stars') return [];
+    return data[kind(data)];
+  }
+
+  function clusters(stars) {
+    const n = Math.min(stars, 15, Math.ceil(3*Math.log2(stars+1)));
+    const base = Math.floor(stars/(n || 1));
+    const extra = stars % (n || 1);
+    return Array.from({ length:n }, (_, i) => {
+      const start = 1 + i*base + Math.min(i,extra);
+      const weight = base + Number(i<extra);
+      const end = start + (weight-1);
+      return { author: '★ ' + (weight === 1 ? start : start + '–' + end),
+        seed: seed('star/' + i), star: true, weight, start, end, entries: [] };
+    });
   }
 
   // An intentionally small non-cryptographic seed for reproducible sprites and paths.
@@ -127,6 +176,7 @@
   }
 
   function school(data, includeBots = false) {
+    if (kind(data) === 'stars') return clusters(data.stars);
     const groups = new Map();
     for (const entry of records(data)) {
       if (entry.bot && !includeBots) continue;
@@ -140,6 +190,7 @@
     return [...groups.values()];
   }
 
-  return { FILE_VERSION, COMMIT_VERSION, MAX_PULLS, ReefError, slug, snapshot, parseFile,
-    fromGitHub, commitSnapshot, fromCommits, records, school, seed };
+  return { FILE_VERSION, COMMIT_VERSION, FORK_VERSION, STAR_VERSION, MAX_PULLS, ReefError, slug,
+    snapshot, parseFile, fromGitHub, commitSnapshot, fromCommits, records, school, seed,
+    kind, forkSnapshot, fromForks, starSnapshot };
 });

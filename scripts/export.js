@@ -31,7 +31,7 @@ async function main() {
   });
   if (opts.help || positionals.length + Number(Boolean(opts.from)) !== 1) {
     console.log('node scripts/export.js OWNER/REPO | --from reef.json\n' +
-      '  [--mode auto|pulls|commits] [--theme lagoon|twilight|abyss] [--pages 1..10]\n' +
+      '  [--mode auto|pulls|commits|forks|stars] [--theme lagoon|twilight|abyss] [--pages 1..10]\n' +
       '  [--bots] [--out out/reef.svg] [--snapshot out/reef.json]');
     if (!opts.help) process.exitCode = 1;
     return;
@@ -51,8 +51,8 @@ async function main() {
   save(opts.out, image);
   if (opts.snapshot) save(opts.snapshot, JSON.stringify(data, null, 2) + '\n');
   if (result.fallback) console.log('No eligible PR authors in the sample. Showing commit authors.');
-  console.log(data.repo, data.commits ? 'commits' : 'merged PRs', core.records(data).length,
-    '· authors', core.school(data, opts.bots).length, '·', opts.out);
+  console.log(data.repo, core.kind(data), data.stars ?? core.records(data).length,
+    '· fish', Math.min(card.MAX_FISH, core.school(data, opts.bots).length), '·', opts.out);
   if (result.hasMore) console.log('Partial sample. Scanned', result.scanned, 'records.');
 }
 

@@ -9,7 +9,7 @@
 
   async function load(input, options = {}) {
     const { pages = 1, signal, request = globalThis.fetch, timeout = 20000, mode = 'pulls' } = options;
-    if (!['pulls', 'commits'].includes(mode)) throw new core.ReefError('invalidMode');
+    if (!['pulls', 'commits', 'forks', 'stars'].includes(mode)) throw new core.ReefError('invalidMode');
     if (!Number.isInteger(pages) || pages < 1 || pages > MAX_PAGES) {
       throw new core.ReefError('invalidPages');
     }
@@ -19,9 +19,12 @@
     let hasMore = false;
     for (let page = 1; page <= pages; page++) {
       // GitHub orders by updated_at, not merged_at. Filter after pagination.
-      const endpoint = mode === 'commits' ? '/commits?per_page=' + PAGE_SIZE :
-        '/pulls?state=closed&per_page=' + PAGE_SIZE + '&sort=updated&direction=desc';
-      const url = 'https://api.github.com/repos/' + repo + endpoint + '&page=' + page;
+      const endpoint = {
+        commits: '/commits?per_page=' + PAGE_SIZE,
+        forks: '/forks?sort=newest&per_page=' + PAGE_SIZE,
+        pulls: '/pulls?state=closed&per_page=' + PAGE_SIZE + '&sort=updated&direction=desc'
+      }[mode];
+      const url = 'https://api.github.com/repos/' + repo + (endpoint ? endpoint + '&page=' + page : '');
       const controller = new AbortController();
       const cancel = () => controller.abort();
       if (signal?.aborted) cancel();
@@ -33,14 +36,20 @@
           headers: { Accept: 'application/vnd.github+json' }
         });
         if (response.status === 404) throw new core.ReefError('notFound');
+        if (response.status === 409 && mode === 'commits') {
+          return { data: core.commitSnapshot(repo, []), scanned: 0, hasMore: false };
+        }
         if (response.status === 429 || response.status === 403) {
           throw new core.ReefError('limited', response.headers.get('x-ratelimit-reset'));
         }
         if (!response.ok) throw new core.ReefError('badResponse', response.status);
         const rows = await response.json();
+        if (mode === 'stars') {
+          return { data: core.starSnapshot(repo, rows?.stargazers_count), scanned: 1, hasMore: false };
+        }
         if (!Array.isArray(rows)) throw new core.ReefError('badResponse');
         scanned += rows.length;
-        const normalize = mode === 'commits' ? core.fromCommits : core.fromGitHub;
+        const normalize = { pulls: core.fromGitHub, commits: core.fromCommits, forks: core.fromForks }[mode];
         records.push(...core.records(normalize(repo, rows)));
         hasMore = /rel="next"/.test(response.headers.get('link') || '');
         if (!hasMore) break;
@@ -54,7 +63,7 @@
         signal?.removeEventListener('abort', cancel);
       }
     }
-    const pack = mode === 'commits' ? core.commitSnapshot : core.snapshot;
+    const pack = { pulls: core.snapshot, commits: core.commitSnapshot, forks: core.forkSnapshot }[mode];
     return { data: pack(repo, records), scanned, hasMore };
   }
 

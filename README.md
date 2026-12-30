@@ -20,6 +20,14 @@ Copy the generated SVG into your project and include `![Contributor aquarium](re
 
 默认只取最近更新的 100 条已关闭 PR，过滤未合并记录、已删除账号和 GitHub 标记的机器人。可用 `--mode pulls` 关闭提交回退，或用 `--mode commits` 直接选择提交作者。`--pages 1..10` 控制每类数据的采样页数，每页最多 100 条。SVG 最多画 15 位作者，超出时会标出比例。
 
+| Mode | What swims in the reef · 数据含义 |
+| --- | --- |
+| `--mode auto` | Merged PR authors, falling back to commit authors · 合并 PR 作者优先 |
+| `--mode pulls` | Merged PR authors only · 仅已合并 PR |
+| `--mode commits` | Default branch commit authors · 默认分支提交作者 |
+| `--mode forks` | Owners of recent public forks · 公开 Fork 的所有者 |
+| `--mode stars` | Public Star count grouped into up to 15 shoals · 按公开总数分组，不读取点赞者身份 |
+
 ## In development · 开发中
 
 - [x] Map merged pull requests to contributors and support commit-only repos.
